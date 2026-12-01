@@ -25,7 +25,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           aria-label="Tutup dialog"
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+          className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>

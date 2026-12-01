@@ -18,12 +18,12 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f4f7f9] text-slate-600">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-sm">
-          <Droplets className="h-6 w-6" />
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f8fafc] text-slate-600">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
+          <Droplets className="h-5 w-5" />
         </div>
         <div className="flex items-center gap-2 text-sm font-medium">
-          <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
+          <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
           Memuat AquaTrace...
         </div>
       </div>

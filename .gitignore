@@ -6,6 +6,5 @@ dist-ssr
 .env.local
 .env.*.local
 .convex
-convex/_generated
 *.log
 .DS_Store

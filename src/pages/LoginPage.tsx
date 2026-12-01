@@ -5,15 +5,8 @@ import {
   useSignUpWithUsernamePassword,
 } from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../../convex/_generated/api";
-import { Droplets, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
+import { Droplets, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 
 function mapAuthError(userError: {
@@ -26,7 +19,7 @@ function mapAuthError(userError: {
     case "INVALID_CREDENTIALS":
       return "Email/username atau kata sandi salah.";
     case "USER_NOT_FOUND":
-      return "Akun tidak ditemukan. Periksa email/username atau daftar akun baru.";
+      return "Akun tidak ditemukan.";
     case "USERNAME_TAKEN":
       return "Email/username tersebut sudah terdaftar.";
     case "USERNAME_TOO_SHORT":
@@ -36,7 +29,7 @@ function mapAuthError(userError: {
     case "USERNAME_HAS_SURROUNDING_WHITESPACE":
       return "Email/username tidak boleh diawali atau diakhiri spasi.";
     case "USERNAME_HAS_INVALID_CHARACTERS":
-      return "Email/username mengandung karakter yang tidak diizinkan.";
+      return "Email/username mengandung karakter tidak valid.";
     case "PASSWORD_TOO_SHORT":
       return `Kata sandi minimal ${userError.minimumLength ?? 10} karakter.`;
     case "PASSWORD_TOO_LONG":
@@ -44,11 +37,11 @@ function mapAuthError(userError: {
     case "PASSWORD_HAS_SURROUNDING_WHITESPACE":
       return "Kata sandi tidak boleh diawali atau diakhiri spasi.";
     case "PASSWORD_TOO_COMMON":
-      return "Kata sandi terlalu umum. Gunakan kombinasi huruf, angka, dan simbol yang lebih unik.";
+      return "Kata sandi terlalu umum. Gunakan kombinasi yang lebih unik.";
     case "RATE_LIMITED":
       return `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil((userError.retryAfterMs ?? 30_000) / 1000)} detik.`;
     default:
-      return "Gagal memproses autentikasi. Periksa koneksi Anda lalu coba lagi.";
+      return "Gagal memproses autentikasi. Coba lagi.";
   }
 }
 
@@ -85,7 +78,6 @@ export function LoginPage() {
       if (result.status !== "complete") {
         setError(mapAuthError(result.userError));
       } else if (displayName.trim().length >= 2) {
-        // Save display name once session is established
         window.setTimeout(() => {
           void updateMyName({ name: displayName.trim() }).catch(() => {});
         }, 350);
@@ -94,174 +86,145 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#eef6f7] via-[#f6f9fb] to-[#e9f2f6] px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-blue-50/70 via-[#f8fafc] to-[#f8fafc] px-4 py-12">
+      <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-md">
-            <Droplets className="h-6 w-6" />
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <Droplets className="h-5 w-5" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
             AquaTrace
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Platform Sampling Air Berbasis IoT &amp; Riwayat Peta
+          <p className="mt-1 text-xs text-slate-500">
+            Platform sampling air berbasis IoT
           </p>
         </div>
 
-        <Card className="border-slate-200/90 shadow-lg shadow-slate-200/50">
-          <CardHeader>
-            <CardTitle>
-              {mode === "signIn" ? "Masuk ke Platform" : "Daftar Akun Baru"}
-            </CardTitle>
-            <CardDescription>
-              {mode === "signIn"
-                ? "Gunakan email atau username terdaftar untuk membuka dashboard."
-                : "Buat akun Operator atau Peninjau. Kata sandi minimal 10 karakter."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "signUp" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="displayName">Nama Lengkap</Label>
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                    <Input
-                      id="displayName"
-                      type="text"
-                      placeholder="Contoh: Zaki Maulana"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      className="pl-9"
-                      disabled={pending}
-                    />
-                  </div>
-                </div>
-              )}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-6">
+          <h2 className="text-base font-semibold text-slate-900">
+            {mode === "signIn" ? "Masuk" : "Buat Akun"}
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            {mode === "signIn"
+              ? "Masukkan akun terdaftar untuk membuka dashboard."
+              : "Akun pertama otomatis menjadi Admin; akun berikutnya Peninjau."}
+          </p>
 
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            {mode === "signUp" && (
               <div className="space-y-1.5">
-                <Label htmlFor="username">Email atau Username</Label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                  <Input
-                    id="username"
-                    name="username"
-                    type="text"
-                    autoComplete="username"
-                    placeholder="operator@aquatrace.id"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    className="pl-9"
-                    required
-                    disabled={pending}
-                  />
-                </div>
+                <Label htmlFor="displayName">Nama Lengkap</Label>
+                <Input
+                  id="displayName"
+                  type="text"
+                  placeholder="Nama Anda"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  disabled={pending}
+                />
               </div>
+            )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Kata Sandi</Label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete={
-                      mode === "signIn" ? "current-password" : "new-password"
-                    }
-                    placeholder="Minimal 10 karakter unik"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pl-9 pr-10"
-                    required
-                    disabled={pending}
-                  />
-                  <button
-                    type="button"
-                    aria-label={
-                      showPassword
-                        ? "Sembunyikan kata sandi"
-                        : "Tampilkan kata sandi"
-                    }
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2.5 top-2 rounded p-1 text-slate-400 hover:text-slate-700"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="username">Email atau Username</Label>
+              <Input
+                id="username"
+                name="username"
+                type="text"
+                autoComplete="username"
+                placeholder="nama@aquatrace.id"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                disabled={pending}
+              />
+            </div>
 
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Kata Sandi</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={
+                    mode === "signIn" ? "current-password" : "new-password"
+                  }
+                  placeholder="Minimal 10 karakter"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pr-10"
+                  required
+                  disabled={pending}
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showPassword
+                      ? "Sembunyikan kata sandi"
+                      : "Tampilkan kata sandi"
+                  }
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-2 rounded p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
-                  {error}
-                </div>
-              )}
-
-              <Button type="submit" className="w-full" disabled={pending}>
-                {pending
-                  ? "Memproses..."
-                  : mode === "signIn"
-                    ? "Masuk"
-                    : "Buat Akun"}
-              </Button>
-            </form>
-
-            <div className="mt-4 border-t border-slate-100 pt-4 text-center text-xs text-slate-600">
-              {mode === "signIn" ? (
-                <>
-                  Belum punya akun?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("signUp");
-                      setError(null);
-                    }}
-                    className="font-semibold text-teal-700 hover:underline"
-                  >
-                    Daftar di sini
-                  </button>
-                </>
-              ) : (
-                <>
-                  Sudah punya akun?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("signIn");
-                      setError(null);
-                    }}
-                    className="font-semibold text-teal-700 hover:underline"
-                  >
-                    Masuk ke akun
-                  </button>
-                </>
-              )}
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
             </div>
-          </CardContent>
-        </Card>
 
-        <div className="rounded-xl border border-teal-200/70 bg-white/80 p-3.5 text-xs text-slate-600">
-          <div className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-            <div>
-              <p className="font-semibold text-slate-800">
-                Hak Akses Berbasis Peran (AT-01)
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700"
+              >
+                {error}
               </p>
-              <p className="mt-0.5 leading-relaxed">
-                Akun pertama yang terdaftar otomatis menjadi <strong>Admin</strong>{" "}
-                (akses penuh + kelola peran). Pendaftar berikutnya berstatus{" "}
-                <strong>Peninjau</strong> (baca &amp; ekspor CSV) hingga diubah oleh
-                Admin.
-              </p>
-            </div>
-          </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending
+                ? "Memproses..."
+                : mode === "signIn"
+                  ? "Masuk"
+                  : "Daftar"}
+            </Button>
+          </form>
+
+          <p className="mt-5 text-center text-xs text-slate-500">
+            {mode === "signIn" ? (
+              <>
+                Belum punya akun?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signUp");
+                    setError(null);
+                  }}
+                  className="font-medium text-blue-600 hover:underline cursor-pointer"
+                >
+                  Daftar
+                </button>
+              </>
+            ) : (
+              <>
+                Sudah punya akun?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signIn");
+                    setError(null);
+                  }}
+                  className="font-medium text-blue-600 hover:underline cursor-pointer"
+                >
+                  Masuk
+                </button>
+              </>
+            )}
+          </p>
         </div>
       </div>
     </div>

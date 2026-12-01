@@ -10,8 +10,9 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #f4f7f9;
+    background-color: #f8fafc;
     color: #0f172a;
+    -webkit-font-smoothing: antialiased;
   }
 
   .tabular-nums {
@@ -19,7 +20,7 @@
   }
 }
 
-/* Ensure Leaflet map layers stay below modals & drawers */
+/* Keep Leaflet map layers cleanly below modals & drawers */
 .leaflet-container {
   font-family: var(--font-sans);
   z-index: 10;
@@ -27,5 +28,6 @@
 
 .leaflet-popup-content-wrapper {
   border-radius: 0.75rem;
-  box-shadow: 0 10px 25px -5px rgb(15 23 42 / 0.14);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 25px -8px rgb(15 23 42 / 0.12);
 }

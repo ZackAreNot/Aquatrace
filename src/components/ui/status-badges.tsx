@@ -4,10 +4,6 @@ import {
   Clock,
   FlaskConical,
   Loader2,
-  Shield,
-  UserCheck,
-  Eye,
-  Wifi,
   WifiOff,
   XCircle,
 } from "lucide-react";
@@ -16,12 +12,12 @@ import { Badge } from "./badge";
 export function OnlineBadge({ online }: { online: boolean }) {
   return online ? (
     <Badge variant="success">
-      <Wifi className="h-3 w-3" />
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
       Online
     </Badge>
   ) : (
     <Badge variant="danger">
-      <WifiOff className="h-3 w-3" />
+      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
       Offline
     </Badge>
   );
@@ -49,21 +45,21 @@ export function SessionStatusBadge({
       return (
         <Badge variant="warning">
           <Clock className="h-3 w-3" />
-          Menunggu Perangkat
+          Menunggu
         </Badge>
       );
     case "active":
       return (
         <Badge variant="default">
           <Loader2 className="h-3 w-3 animate-spin" />
-          Sedang Mengukur
+          Mengukur
         </Badge>
       );
     case "finishing":
       return (
         <Badge variant="warning">
           <Clock className="h-3 w-3" />
-          {finishAckDelayed ? "Mengakhiri (Tertunda)" : "Mengakhiri"}
+          {finishAckDelayed ? "Tertunda" : "Mengakhiri"}
         </Badge>
       );
     case "completed":
@@ -77,7 +73,7 @@ export function SessionStatusBadge({
       return (
         <Badge variant="danger">
           <WifiOff className="h-3 w-3" />
-          Koneksi Terputus
+          Terputus
         </Badge>
       );
     case "failed":
@@ -105,14 +101,14 @@ export function QualityBadge({ quality }: { quality: string }) {
       return (
         <Badge variant="danger">
           <XCircle className="h-3 w-3" />
-          Sensor Gagal
+          Gagal
         </Badge>
       );
     case "out_of_sensor_range":
       return (
         <Badge variant="warning">
           <AlertTriangle className="h-3 w-3" />
-          Di Luar Batas Alat
+          Di Luar Batas
         </Badge>
       );
     case "missing":
@@ -130,51 +126,36 @@ export function QualityBadge({ quality }: { quality: string }) {
 export function SensorHealthBadge({ health }: { health: string }) {
   if (health === "ok") {
     return (
-      <Badge variant="success">
-        <CheckCircle2 className="h-3 w-3" />
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
         Normal
-      </Badge>
+      </span>
     );
   }
   if (health === "fault") {
     return (
-      <Badge variant="danger">
-        <AlertTriangle className="h-3 w-3" />
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
         Gangguan
-      </Badge>
+      </span>
     );
   }
   return (
-    <Badge variant="neutral">
-      <Clock className="h-3 w-3" />
+    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+      <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
       Belum dicek
-    </Badge>
+    </span>
   );
 }
 
 export function RoleBadge({ role }: { role: string }) {
   if (role === "admin") {
-    return (
-      <Badge variant="default">
-        <Shield className="h-3 w-3" />
-        Admin
-      </Badge>
-    );
+    return <Badge variant="default">Admin</Badge>;
   }
   if (role === "operator") {
-    return (
-      <Badge variant="info">
-        <UserCheck className="h-3 w-3" />
-        Operator
-      </Badge>
-    );
+    return <Badge variant="info">Operator</Badge>;
   }
-  return (
-    <Badge variant="neutral">
-      <Eye className="h-3 w-3" />
-      Peninjau
-    </Badge>
-  );
+  return <Badge variant="neutral">Peninjau</Badge>;
 }
 
 export function CommandStatusBadge({ status }: { status: string }) {
@@ -184,7 +165,7 @@ export function CommandStatusBadge({ status }: { status: string }) {
     case "sent":
       return <Badge variant="info">Terkirim</Badge>;
     case "accepted":
-      return <Badge variant="default">Diterima Alat</Badge>;
+      return <Badge variant="default">Diterima</Badge>;
     case "completed":
       return <Badge variant="success">Selesai</Badge>;
     case "failed":

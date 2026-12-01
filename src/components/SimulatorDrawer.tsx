@@ -3,20 +3,9 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
-  Activity,
-  AlertTriangle,
-  Check,
-  Copy,
   FlaskConical,
-  HeartPulse,
-  Play,
-  PowerOff,
   Radio,
-  RefreshCw,
-  Send,
   Sparkles,
-  Square,
-  WifiOff,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +33,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
   const simulateDisconnect = useMutation(api.simulator.simulateDisconnect);
   const simulateLocalStop = useMutation(api.simulator.simulateLocalStopButton);
 
+  const [tab, setTab] = useState<"auto" | "tests">("auto");
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
   const [autoHeartbeat, setAutoHeartbeat] = useState<boolean>(true);
   const [autoAck, setAutoAck] = useState<boolean>(true);
@@ -63,7 +53,6 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
   const ackedCmdIdsRef = useRef<Set<string>>(new Set());
   const nextSeqMapRef = useRef<Record<string, number>>({});
 
-  // Auto-select first simulated device
   useEffect(() => {
     if (!simDevices || simDevices.length === 0) return;
     const stillExists = simDevices.some(
@@ -79,7 +68,6 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
     simDevices?.[0] ??
     null;
 
-  // Keep local seq counter synced with backend lastSeq
   useEffect(() => {
     if (!currentSim?.activeSession) return;
     const sid = currentSim.activeSession._id;
@@ -89,12 +77,11 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
     }
   }, [currentSim?.activeSession?._id, currentSim?.lastSeq]);
 
-  // Auto-heartbeat loop (10s per PRD §5)
+  // Auto-heartbeat loop
   useEffect(() => {
     if (!autoHeartbeat || !currentSim) return;
     const deviceId = currentSim.device._id;
     const runBeat = () => {
-      // Only send heartbeat automatically if device isn't intentionally waiting for sync after disconnect
       if (currentSim.device.needsSync && !currentSim.device.isOnline) return;
       void sendHeartbeat({
         deviceId,
@@ -105,7 +92,6 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
         },
       }).catch(() => {});
     };
-
     const timer = window.setInterval(runBeat, 10_000);
     return () => window.clearInterval(timer);
   }, [
@@ -117,7 +103,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
     sendHeartbeat,
   ]);
 
-  // Auto-ACK pending commands (mimics ESP32 confirming START, FINISH, ACTUATOR_DRAIN, SYNC)
+  // Auto-ACK pending commands
   useEffect(() => {
     if (!autoAck || !currentSim) return;
     if (!currentSim.device.isOnline && currentSim.device.needsSync) return;
@@ -165,7 +151,8 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
     const sessionCode = currentSim.activeSession.sessionCode;
 
     const emitOne = async () => {
-      const nextSeq = (nextSeqMapRef.current[sessionId] ?? currentSim.lastSeq) + 1;
+      const nextSeq =
+        (nextSeqMapRef.current[sessionId] ?? currentSim.lastSeq) + 1;
       nextSeqMapRef.current[sessionId] = nextSeq;
 
       const jitter = (amp: number) => (Math.random() - 0.5) * 2 * amp;
@@ -193,7 +180,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
           },
         });
       } catch {
-        // Ignore transient errors if session just finished
+        // Ignore transient errors
       }
     };
 
@@ -224,7 +211,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
     try {
       const res = await ensureDemoSeed({});
       toast.success(
-        `Data simulasi siap (${res.createdLocations} lokasi baru, ${res.createdDevice ? "1 perangkat virtual dibuat" : "perangkat sudah ada"}).`,
+        `Data awal siap (${res.createdLocations} lokasi, ${res.createdDevice ? "1 perangkat virtual" : "perangkat sudah ada"}).`,
       );
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -238,18 +225,15 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
     const session = currentSim.activeSession;
     const targetCode = overrideCode ?? session?.sessionCode;
     if (!targetCode) {
-      toast.error("Tidak ada sesi aktif pada perangkat simulasi ini.");
+      toast.error("Mulai sesi aktif terlebih dahulu.");
       return;
     }
 
-    setBusyAction(overrideCode ? "wrong-session" : "send-one");
+    setBusyAction(overrideCode ? "wrong" : "one");
     try {
       const sid = session?._id ?? "manual";
-      const nextSeq =
-        (nextSeqMapRef.current[sid] ?? currentSim.lastSeq) + 1;
-      if (!overrideCode) {
-        nextSeqMapRef.current[sid] = nextSeq;
-      }
+      const nextSeq = (nextSeqMapRef.current[sid] ?? currentSim.lastSeq) + 1;
+      if (!overrideCode) nextSeqMapRef.current[sid] = nextSeq;
 
       const res = await sendTelemetry({
         deviceId: currentSim.device._id,
@@ -270,11 +254,9 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
       if (res.status === "inserted") {
         toast.success(`Paket seq #${nextSeq} tersimpan.`);
       } else if (res.status === "duplicate") {
-        toast.info(`Paket seq #${nextSeq} diabaikan (duplikat).`);
+        toast.info(`Paket seq #${nextSeq} duplikat diabaikan.`);
       } else {
-        toast.warning(
-          `Paket ditolak backend (${res.reason ?? "SESSION_MISMATCH"}) — isolasi sesi berhasil!`,
-        );
+        toast.warning(`Paket ditolak (${res.reason ?? "SESSION_MISMATCH"}).`);
       }
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -285,7 +267,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
 
   const handleDuplicateTest = async () => {
     if (!currentSim?.activeSession) {
-      toast.error("Mulai sesi aktif terlebih dahulu untuk uji duplikat.");
+      toast.error("Mulai sesi aktif terlebih dahulu.");
       return;
     }
     setBusyAction("dup");
@@ -300,7 +282,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
         count: 10,
       });
       toast.success(
-        `Uji U-03 (10x seq #${res.seq}): ${res.inserted} tersimpan, ${res.duplicates} duplikat disaring.`,
+        `10x seq #${res.seq}: ${res.inserted} tersimpan, ${res.duplicates} duplikat disaring.`,
       );
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -323,7 +305,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
         reason: result === "failed" ? "Simulasi penolakan firmware" : undefined,
         keepActiveSessionOnSync: true,
       });
-      toast.success(`ACK "${result}" dikirim untuk ${commandId}.`);
+      toast.success(`ACK "${result}" terkirim.`);
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
@@ -334,240 +316,225 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-violet-200 bg-white shadow-2xl">
-      <div className="flex items-center justify-between border-b border-violet-100 bg-violet-50/80 px-4 py-3.5">
+    <div className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-xl">
+      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600 text-white">
-            <FlaskConical className="h-4 w-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-violet-950">
-              Simulator Perangkat ESP32
-            </h2>
-            <p className="text-[11px] text-violet-700">
-              Seluruh data diberi label Simulasi (PRD §1)
-            </p>
-          </div>
+          <FlaskConical className="h-4 w-4 text-blue-600" />
+          <h2 className="text-sm font-semibold text-slate-900">
+            Simulator ESP32
+          </h2>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup panel simulator"
-          className="rounded-lg p-1.5 text-violet-700 hover:bg-violet-100"
+          aria-label="Tutup simulator"
+          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
+      <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs">
         {!simDevices || simDevices.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-violet-300 bg-violet-50/50 p-5 text-center">
-            <FlaskConical className="mx-auto mb-2 h-8 w-8 text-violet-500" />
-            <p className="font-semibold text-slate-800">
+          <div className="py-10 text-center space-y-3">
+            <FlaskConical className="mx-auto h-7 w-7 text-blue-500" />
+            <p className="text-sm font-medium text-slate-800">
               Belum ada perangkat simulasi
             </p>
-            <p className="mt-1 text-slate-600">
-              Buat perangkat virtual &amp; 3 titik contoh untuk mencoba seluruh alur
-              platform selagi ESP32 fisik dirakit.
+            <p className="text-xs text-slate-500">
+              Buat perangkat virtual dan 3 lokasi contoh untuk mencoba platform.
             </p>
             <Button
-              className="mt-4 w-full bg-violet-700 hover:bg-violet-800"
               onClick={handleSeedDemo}
               disabled={busyAction === "seed"}
+              className="mt-2"
             >
               <Sparkles className="h-4 w-4" />
-              Siapkan Data Awal Simulasi
+              Siapkan Data Awal
             </Button>
           </div>
         ) : (
           <>
-            {/* Device selector */}
-            <div className="space-y-1.5">
-              <Label htmlFor="sim-device-select">Perangkat Virtual Aktif</Label>
-              <Select
-                id="sim-device-select"
-                value={currentSim?.device._id ?? ""}
-                onChange={(e) => setSelectedDeviceId(e.target.value)}
-              >
-                {simDevices.map((item) => (
-                  <option key={item.device._id} value={item.device._id}>
-                    {item.device.deviceCode} — {item.device.label}
-                  </option>
-                ))}
-              </Select>
+            {/* Device header */}
+            <div className="space-y-3">
+              {simDevices.length > 1 && (
+                <Select
+                  aria-label="Pilih perangkat simulasi"
+                  value={currentSim?.device._id ?? ""}
+                  onChange={(e) => setSelectedDeviceId(e.target.value)}
+                >
+                  {simDevices.map((item) => (
+                    <option key={item.device._id} value={item.device._id}>
+                      {item.device.deviceCode} — {item.device.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+
+              {currentSim && (
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <p className="font-mono text-sm font-semibold text-slate-900">
+                      {currentSim.device.deviceCode}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {formatRelativeTime(currentSim.device.lastSeenAt)}
+                    </p>
+                  </div>
+                  <OnlineBadge online={currentSim.device.isOnline} />
+                </div>
+              )}
+
+              {currentSim?.activeSession && (
+                <div className="flex items-center justify-between text-xs">
+                  <div>
+                    <p className="font-mono font-medium text-slate-800">
+                      {currentSim.activeSession.sessionCode}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {currentSim.activeSession.locationSnapshot.name} · Seq #
+                      {currentSim.lastSeq}
+                    </p>
+                  </div>
+                  <SessionStatusBadge
+                    status={currentSim.activeSession.status}
+                    finishAckDelayed={currentSim.activeSession.finishAckDelayed}
+                  />
+                </div>
+              )}
             </div>
 
-            {currentSim && (
-              <>
-                {/* Live status box */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-slate-900">
-                      {currentSim.device.deviceCode}
+            {/* Pending commands (manual ACK when auto-ack off) */}
+            {currentSim && currentSim.pendingCommands.length > 0 && (
+              <div className="space-y-2 rounded-xl bg-amber-50/70 p-3">
+                <p className="font-medium text-amber-900">
+                  Menunggu ACK ({currentSim.pendingCommands.length})
+                </p>
+                {currentSim.pendingCommands.map((cmd) => (
+                  <div
+                    key={cmd._id}
+                    className="flex items-center justify-between gap-2 pt-1"
+                  >
+                    <span className="font-mono font-medium text-slate-800">
+                      {cmd.action}
                     </span>
-                    <OnlineBadge online={currentSim.device.isOnline} />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span>
-                      Terakhir kontak:{" "}
-                      {formatRelativeTime(currentSim.device.lastSeenAt)}
-                    </span>
-                    {currentSim.device.needsSync && (
-                      <span className="font-semibold text-rose-700">
-                        Perlu Sinkronisasi
-                      </span>
-                    )}
-                  </div>
-                  {currentSim.activeSession ? (
-                    <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-2">
-                      <div>
-                        <p className="font-mono text-[11px] font-semibold text-slate-800">
-                          {currentSim.activeSession.sessionCode}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          {currentSim.activeSession.locationSnapshot.name} · Seq #
-                          {currentSim.lastSeq}
-                        </p>
-                      </div>
-                      <SessionStatusBadge
-                        status={currentSim.activeSession.status}
-                        finishAckDelayed={
-                          currentSim.activeSession.finishAckDelayed
+                    <div className="flex items-center gap-1.5">
+                      <CommandStatusBadge status={cmd.deliveryStatus} />
+                      <Button
+                        size="sm"
+                        className="h-7 px-2.5 text-[11px]"
+                        disabled={busyAction === `ack-${cmd.commandId}`}
+                        onClick={() =>
+                          handleManualAck(
+                            currentSim.device._id,
+                            cmd.commandId,
+                            cmd.action === "START" ? "accepted" : "completed",
+                          )
                         }
-                      />
+                      >
+                        Terima
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-[11px] text-rose-600"
+                        disabled={busyAction === `ack-${cmd.commandId}`}
+                        onClick={() =>
+                          handleManualAck(
+                            currentSim.device._id,
+                            cmd.commandId,
+                            "failed",
+                          )
+                        }
+                      >
+                        Tolak
+                      </Button>
                     </div>
-                  ) : (
-                    <p className="text-[11px] text-slate-500">
-                      Status: Siaga (tidak ada sesi berjalan)
-                    </p>
-                  )}
-                </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
-                {/* Automation toggles */}
-                <div className="rounded-xl border border-slate-200 p-3 space-y-2.5">
-                  <p className="font-semibold text-slate-800">
-                    Otomasi Firmware Virtual
-                  </p>
-                  <label className="flex cursor-pointer items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-slate-700">
-                      <HeartPulse className="h-3.5 w-3.5 text-emerald-600" />
-                      Auto-Heartbeat (tiap 10 dtk)
-                    </span>
+            {/* Clean 2-tab switch */}
+            <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-0.5">
+              <button
+                type="button"
+                onClick={() => setTab("auto")}
+                className={`rounded-md py-1.5 font-medium transition-colors cursor-pointer ${
+                  tab === "auto"
+                    ? "bg-white text-blue-700 shadow-2xs"
+                    : "text-slate-600"
+                }`}
+              >
+                Otomasi
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("tests")}
+                className={`rounded-md py-1.5 font-medium transition-colors cursor-pointer ${
+                  tab === "tests"
+                    ? "bg-white text-blue-700 shadow-2xs"
+                    : "text-slate-600"
+                }`}
+              >
+                Uji Skenario
+              </button>
+            </div>
+
+            {currentSim && tab === "auto" && (
+              <div className="space-y-4">
+                <div className="space-y-3">
+                  <label className="flex cursor-pointer items-center justify-between">
+                    <span className="text-slate-700">Auto-Heartbeat (10 dtk)</span>
                     <input
                       type="checkbox"
                       checked={autoHeartbeat}
                       onChange={(e) => setAutoHeartbeat(e.target.checked)}
-                      className="h-4 w-4 accent-teal-700"
+                      className="h-4 w-4 accent-blue-600"
                     />
                   </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-slate-700">
-                      <Check className="h-3.5 w-3.5 text-teal-600" />
-                      Auto-ACK Perintah (matikan untuk uji timeout 15d)
-                    </span>
+                  <label className="flex cursor-pointer items-center justify-between">
+                    <span className="text-slate-700">Auto-ACK Perintah</span>
                     <input
                       type="checkbox"
                       checked={autoAck}
                       onChange={(e) => setAutoAck(e.target.checked)}
-                      className="h-4 w-4 accent-teal-700"
+                      className="h-4 w-4 accent-blue-600"
                     />
                   </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-slate-700">
-                      <Activity className="h-3.5 w-3.5 text-sky-600" />
-                      Auto-Kirim Telemetri saat Sesi Aktif
-                    </span>
+                  <label className="flex cursor-pointer items-center justify-between">
+                    <span className="text-slate-700">Auto-Kirim Data Live</span>
                     <input
                       type="checkbox"
                       checked={autoTelemetry}
                       onChange={(e) => setAutoTelemetry(e.target.checked)}
-                      className="h-4 w-4 accent-teal-700"
+                      className="h-4 w-4 accent-blue-600"
                     />
                   </label>
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="text-slate-600">Interval paket:</span>
-                    <div className="flex gap-1">
-                      {[2, 3, 5].map((sec) => (
-                        <button
-                          key={sec}
-                          type="button"
-                          onClick={() => setIntervalSec(sec)}
-                          className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                            intervalSec === sec
-                              ? "bg-teal-700 text-white"
-                              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                          }`}
-                        >
-                          {sec} dtk
-                        </button>
-                      ))}
-                    </div>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                  <span className="text-slate-600">Interval paket</span>
+                  <div className="flex gap-1">
+                    {[2, 3, 5].map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setIntervalSec(sec)}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                          intervalSec === sec
+                            ? "bg-blue-600 text-white"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {sec}d
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                {/* Pending commands (for manual ACK testing) */}
-                {currentSim.pendingCommands.length > 0 && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
-                    <p className="font-semibold text-amber-900">
-                      Perintah Menunggu ACK ({currentSim.pendingCommands.length})
-                    </p>
-                    {currentSim.pendingCommands.map((cmd) => (
-                      <div
-                        key={cmd._id}
-                        className="rounded-lg border border-amber-200 bg-white p-2 space-y-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono font-semibold text-slate-900">
-                            {cmd.action}
-                          </span>
-                          <CommandStatusBadge status={cmd.deliveryStatus} />
-                        </div>
-                        <p className="truncate font-mono text-[10px] text-slate-500">
-                          {cmd.commandId}
-                        </p>
-                        <div className="flex gap-1.5">
-                          <Button
-                            size="sm"
-                            className="h-7 flex-1 text-[11px]"
-                            disabled={busyAction === `ack-${cmd.commandId}`}
-                            onClick={() =>
-                              handleManualAck(
-                                currentSim.device._id,
-                                cmd.commandId,
-                                cmd.action === "START"
-                                  ? "accepted"
-                                  : "completed",
-                              )
-                            }
-                          >
-                            ACK Sukses
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            className="h-7 flex-1 text-[11px]"
-                            disabled={busyAction === `ack-${cmd.commandId}`}
-                            onClick={() =>
-                              handleManualAck(
-                                currentSim.device._id,
-                                cmd.commandId,
-                                "failed",
-                              )
-                            }
-                          >
-                            ACK Gagal
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Sensor parameters & fault injection */}
-                <div className="rounded-xl border border-slate-200 p-3 space-y-2.5">
-                  <p className="font-semibold text-slate-800">
-                    Nilai Dasar &amp; Injeksi Gangguan Sensor
-                  </p>
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <p className="font-medium text-slate-700">Nilai Dasar Sensor</p>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
                       <Label htmlFor="sim-ph">pH</Label>
@@ -581,7 +548,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="sim-tds">TDS (ppm)</Label>
+                      <Label htmlFor="sim-tds">TDS</Label>
                       <Input
                         id="sim-tds"
                         type="number"
@@ -592,7 +559,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="sim-temp">Suhu (°C)</Label>
+                      <Label htmlFor="sim-temp">Suhu</Label>
                       <Input
                         id="sim-temp"
                         type="number"
@@ -603,96 +570,85 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                       />
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
 
-                  <div className="space-y-1">
-                    <Label htmlFor="sim-fault">
-                      Simulasi Sensor Terlepas (AT-05 / U-03)
-                    </Label>
-                    <Select
-                      id="sim-fault"
-                      value={faultSensor}
-                      onChange={(e) =>
-                        setFaultSensor(
-                          e.target.value as
-                            | "none"
-                            | "ph"
-                            | "tds"
-                            | "temperature",
-                        )
-                      }
-                      className="h-8 text-xs"
-                    >
-                      <option value="none">Semua sensor normal</option>
-                      <option value="ph">Probe pH terlepas (fault / null)</option>
-                      <option value="tds">Sensor TDS terlepas (fault / null)</option>
-                      <option value="temperature">
-                        Sensor Suhu DS18B20 terlepas (fault / null)
-                      </option>
-                    </Select>
-                  </div>
-
-                  <label className="flex cursor-pointer items-center justify-between gap-2 pt-1">
-                    <span className="text-slate-700">
-                      Kirim nilai di luar rentang pemantauan (AT-09)
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={outOfRangeMode}
-                      onChange={(e) => setOutOfRangeMode(e.target.checked)}
-                      className="h-4 w-4 accent-amber-600"
-                    />
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-2">
-                    <span className="text-slate-700">
-                      Simulasi jam ESP32 belum sinkron (waktu server)
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={useServerFallbackTime}
-                      onChange={(e) =>
-                        setUseServerFallbackTime(e.target.checked)
-                      }
-                      className="h-4 w-4 accent-sky-600"
-                    />
-                  </label>
+            {currentSim && tab === "tests" && (
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="sim-fault">Simulasi Sensor Lepas (AT-05)</Label>
+                  <Select
+                    id="sim-fault"
+                    value={faultSensor}
+                    onChange={(e) =>
+                      setFaultSensor(
+                        e.target.value as "none" | "ph" | "tds" | "temperature",
+                      )
+                    }
+                    className="h-8 text-xs"
+                  >
+                    <option value="none">Semua normal</option>
+                    <option value="ph">pH terlepas (fault)</option>
+                    <option value="tds">TDS terlepas (fault)</option>
+                    <option value="temperature">Suhu terlepas (fault)</option>
+                  </Select>
                 </div>
 
-                {/* Quick test actions (U-03, U-04, local buttons) */}
-                <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-                  <p className="font-semibold text-slate-800">
-                    Aksi Uji Penerimaan (U-03, U-04, Tombol Fisik)
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
+                <label className="flex cursor-pointer items-center justify-between">
+                  <span className="text-slate-700">Nilai di luar rentang (AT-09)</span>
+                  <input
+                    type="checkbox"
+                    checked={outOfRangeMode}
+                    onChange={(e) => setOutOfRangeMode(e.target.checked)}
+                    className="h-4 w-4 accent-blue-600"
+                  />
+                </label>
+
+                <label className="flex cursor-pointer items-center justify-between">
+                  <span className="text-slate-700">Jam ESP32 belum sinkron</span>
+                  <input
+                    type="checkbox"
+                    checked={useServerFallbackTime}
+                    onChange={(e) => setUseServerFallbackTime(e.target.checked)}
+                    className="h-4 w-4 accent-blue-600"
+                  />
+                </label>
+
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <p className="font-medium text-slate-700">Aksi Uji Langsung</p>
+                  <div className="flex flex-col gap-1.5">
                     <Button
                       size="sm"
                       variant="outline"
+                      className="justify-start"
                       disabled={busyAction !== null}
                       onClick={() => handleManualTelemetry()}
                     >
-                      <Send className="h-3.5 w-3.5" />
-                      Kirim 1 Paket
+                      Kirim 1 Paket Telemetri
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
+                      className="justify-start"
                       disabled={busyAction !== null}
                       onClick={handleDuplicateTest}
                     >
-                      <Copy className="h-3.5 w-3.5" />
-                      10x Duplikat (U-03)
+                      Kirim 10x Duplikat Seq (U-03)
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
+                      className="justify-start"
                       disabled={busyAction !== null}
                       onClick={() => handleManualTelemetry("S-SALAH-9999")}
                     >
-                      <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-                      Sesi ID Salah
+                      Kirim ID Sesi Salah (U-03)
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
+                      className="justify-start"
                       disabled={busyAction !== null}
                       onClick={async () => {
                         setBusyAction("hb");
@@ -702,9 +658,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                             reconcile: true,
                             keepActiveSession: true,
                           });
-                          toast.success(
-                            "Heartbeat & rekonsiliasi status terkirim.",
-                          );
+                          toast.success("Perangkat online & sinkron.");
                         } catch (err) {
                           toast.error(extractErrorMessage(err));
                         } finally {
@@ -712,13 +666,12 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                         }
                       }}
                     >
-                      <RefreshCw className="h-3.5 w-3.5 text-emerald-600" />
-                      Online &amp; Sinkron
+                      Sambungkan &amp; Sinkronkan Ulang
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                      className="justify-start text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                       disabled={busyAction !== null}
                       onClick={async () => {
                         setBusyAction("disc");
@@ -727,9 +680,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                           await simulateDisconnect({
                             deviceId: currentSim.device._id,
                           });
-                          toast.warning(
-                            "Simulasi koneksi terputus aktif (Auto-Heartbeat dimatikan).",
-                          );
+                          toast.warning("Simulasi koneksi terputus (U-04).");
                         } catch (err) {
                           toast.error(extractErrorMessage(err));
                         } finally {
@@ -737,25 +688,24 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                         }
                       }}
                     >
-                      <WifiOff className="h-3.5 w-3.5" />
                       Putus Koneksi (U-04)
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      className="border-amber-200 text-amber-800 hover:bg-amber-50"
+                      className="justify-start"
                       disabled={
                         busyAction !== null || !currentSim.activeSession
                       }
                       onClick={async () => {
-                        setBusyAction("local-stop");
+                        setBusyAction("stop");
                         try {
                           const res = await simulateLocalStop({
                             deviceId: currentSim.device._id,
                           });
                           if (res.stopped) {
                             toast.info(
-                              `Tombol fisik STOP mengakhiri sesi ${res.sessionCode}.`,
+                              `Tombol STOP fisik mengakhiri ${res.sessionCode}.`,
                             );
                           }
                         } catch (err) {
@@ -765,36 +715,21 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                         }
                       }}
                     >
-                      <Square className="h-3.5 w-3.5" />
-                      Tombol STOP Fisik
+                      Tekan Tombol STOP Fisik
                     </Button>
                   </div>
                 </div>
-              </>
+              </div>
             )}
           </>
         )}
       </div>
 
-      <div className="border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-[11px] text-slate-500 flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5">
-          {autoHeartbeat ? (
-            <Radio className="h-3.5 w-3.5 text-emerald-600 animate-pulse" />
-          ) : (
-            <PowerOff className="h-3.5 w-3.5 text-slate-400" />
-          )}
-          Engine simulator tetap berjalan saat panel ditutup
-        </span>
-        {!autoTelemetry && currentSim?.activeSession?.status === "active" && (
-          <button
-            type="button"
-            onClick={() => setAutoTelemetry(true)}
-            className="inline-flex items-center gap-1 font-medium text-teal-700 hover:underline"
-          >
-            <Play className="h-3 w-3" />
-            Lanjut
-          </button>
-        )}
+      <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-slate-400">
+        <Radio
+          className={`h-3.5 w-3.5 ${autoHeartbeat ? "text-blue-500" : "text-slate-300"}`}
+        />
+        Semua data simulator otomatis berlabel Simulasi
       </div>
     </div>
   );
