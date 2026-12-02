@@ -26,12 +26,14 @@ npm run dev
 
 `npx convex dev` akan membuat file `.env.local` secara otomatis berisi `CONVEX_DEPLOYMENT`, `VITE_CONVEX_URL`, dan `VITE_CONVEX_SITE_URL` untuk mesin lokal Anda.
 
-## Deployment ke Vercel
+## Alur Branch & Deployment ke Vercel
 
-1. Hubungkan repositori ini di Vercel.
-2. Tambahkan environment variable `CONVEX_DEPLOY_KEY` (dari dashboard proyek Convex) di pengaturan Vercel.
-3. Gunakan build command:
-   ```bash
-   npx convex deploy --cmd 'npm run build'
-   ```
-4. Untuk integrasi MQTT Bridge di masa depan, atur environment variable `BRIDGE_SERVICE_TOKEN` pada dashboard Convex.
+Repositori ini menggunakan dua branch utama:
+- **`dev`**: branch kerja harian developer (terhubung ke Convex dev deployment).
+- **`main`**: branch production yang otomatis di-deploy ke **Vercel Production** (terhubung ke Convex production deployment).
+
+Pengaturan Vercel:
+1. Production Branch diatur ke **`main`**.
+2. Pada environment **Production**, atur `CONVEX_DEPLOY_KEY` (production deploy key Convex) sehingga `vercel.json` otomatis menjalankan `npx convex deploy --cmd 'npm run build'`.
+3. Pada environment **Preview** (`dev`), atur `VITE_CONVEX_URL` mengarah ke dev deployment agar branch `dev` tidak menyentuh database production.
+4. Untuk integrasi MQTT Bridge di masa depan, atur environment variable `BRIDGE_SERVICE_TOKEN` pada dashboard Convex Production.
