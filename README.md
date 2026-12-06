@@ -36,4 +36,34 @@ Pengaturan Vercel:
 1. Production Branch diatur ke **`main`**.
 2. Pada environment **Production**, atur `CONVEX_DEPLOY_KEY` (production deploy key Convex) sehingga `vercel.json` otomatis menjalankan `npx convex deploy --cmd 'npm run build'`.
 3. Pada environment **Preview** (`dev`), atur `VITE_CONVEX_URL` mengarah ke dev deployment agar branch `dev` tidak menyentuh database production.
-4. Untuk integrasi MQTT Bridge di masa depan, atur environment variable `BRIDGE_SERVICE_TOKEN` pada dashboard Convex Production.
+4. Atur environment variable `BRIDGE_SERVICE_TOKEN` pada dashboard Convex (dev dan Production) agar MQTT Bridge dapat memanggil endpoint `/api/iot/*`.
+
+## MQTT Bridge (`bridge/`)
+
+Proses Node.js kecil yang menjembatani broker MQTT (EMQX Cloud Serverless, TLS port 8883) dengan HTTP Actions Convex. Convex tidak dapat memegang koneksi MQTT persisten, sehingga bridge ini wajib berjalan sebagai proses terpisah.
+
+```bash
+cd bridge
+npm install
+cp .env.example .env        # isi MQTT_URL, CONVEX_SITE_URL, DEVICE_IDS
+printf '%s' '<password aquatrace-bridge>' > broker.txt
+chmod 600 broker.txt
+printf '%s' '<BRIDGE_SERVICE_TOKEN>' > service-token.txt
+chmod 600 service-token.txt
+npm start
+```
+
+`broker.txt`, `service-token.txt`, dan `.env` bersifat rahasia dan sudah di-ignore git. Sertifikat CA broker ada di `bridge/certs/emqxsl-ca.crt`.
+
+Alur data:
+- **Perangkat → platform**: subscribe `aquatrace/+/data`, `aquatrace/+/status`, `aquatrace/+/ack` lalu POST ke `/api/iot/data`, `/api/iot/status`, `/api/iot/ack`. `deviceId` selalu diambil dari topic, bukan dari payload.
+- **Platform → perangkat**: polling `GET /api/iot/commands/pending?deviceId=...` setiap `COMMAND_POLL_MS`, lalu publish ke `aquatrace/<deviceId>/command`.
+
+Uji tanpa hardware:
+
+```bash
+node test-publish.js status   # perangkat menjadi online
+node test-publish.js data     # butuh TEST_SESSION_ID dari sesi aktif
+```
+
+Bridge harus dijalankan pada host yang selalu aktif (VPS laboratorium atau Fly.io). Layanan free tier seperti Render web service akan tidur setelah idle dan memutus koneksi MQTT.
