@@ -1,0 +1,18 @@
+{
+  "name": "aquatrace-mqtt-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MQTT <-> Convex bridge for AquaTrace (EMQX Cloud Serverless, TLS 8883)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test:status": "node test-publish.js status",
+    "test:data": "node test-publish.js data",
+    "device": "node test-device.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mqtt": "^5.10.1"
+  }
+}
