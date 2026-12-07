@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -190,6 +191,7 @@ export function Layout() {
   const user = useQuery(api.users.getCurrentUser);
   const { signOut } = useAuthActions();
   const { pathname } = useLocation();
+  const contentRef = useRef<HTMLElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [simulatorOpen, setSimulatorOpen] = useState(false);
   const isDashboard = pathname === "/";
@@ -199,6 +201,10 @@ export function Layout() {
       ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
     )?.label ?? "AquaTrace";
   const routeKey = pathname.split("/")[1] || "dashboard";
+
+  useLayoutEffect(() => {
+    contentRef.current?.scrollTo(0, 0);
+  }, [pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -301,15 +307,27 @@ export function Layout() {
             </header>
             <main
               id="konten-utama"
+              ref={contentRef}
+              aria-labelledby="workspace-title"
+              tabIndex={0}
               className={isDashboard ? "dashboard-main" : "workspace-page"}
             >
               <div key={routeKey} className="route-view">
-                {isDashboard ? (
-                  <h1 className="sr-only">Dashboard AquaTrace</h1>
-                ) : (
-                  <h1 className="workspace-title">{pageTitle}</h1>
-                )}
-                <Outlet />
+                <h1
+                  id="workspace-title"
+                  className={isDashboard ? "sr-only" : "workspace-title"}
+                >
+                  {isDashboard ? "Dashboard AquaTrace" : pageTitle}
+                </h1>
+                <Suspense
+                  fallback={
+                    <p role="status" className="py-4 text-sm text-slate-600">
+                      Memuat halaman…
+                    </p>
+                  }
+                >
+                  <Outlet />
+                </Suspense>
               </div>
             </main>
           </div>

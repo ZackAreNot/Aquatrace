@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useConvexAuth } from "convex/react";
 import { Toaster } from "sonner";
@@ -5,14 +6,47 @@ import { Loader2 } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { Layout } from "@/components/Layout";
 import { LoginPage } from "@/pages/LoginPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { LocationsPage } from "@/pages/LocationsPage";
-import { DevicesPage } from "@/pages/DevicesPage";
-import { LiveSamplingPage } from "@/pages/LiveSamplingPage";
-import { HistoryPage } from "@/pages/HistoryPage";
-import { SessionDetailPage } from "@/pages/SessionDetailPage";
-import { ComparePage } from "@/pages/ComparePage";
-import { UsersPage } from "@/pages/UsersPage";
+
+const DashboardPage = lazy(() =>
+  import("@/pages/DashboardPage").then(({ DashboardPage }) => ({
+    default: DashboardPage,
+  })),
+);
+const LocationsPage = lazy(() =>
+  import("@/pages/LocationsPage").then(({ LocationsPage }) => ({
+    default: LocationsPage,
+  })),
+);
+const DevicesPage = lazy(() =>
+  import("@/pages/DevicesPage").then(({ DevicesPage }) => ({
+    default: DevicesPage,
+  })),
+);
+const LiveSamplingPage = lazy(() =>
+  import("@/pages/LiveSamplingPage").then(({ LiveSamplingPage }) => ({
+    default: LiveSamplingPage,
+  })),
+);
+const HistoryPage = lazy(() =>
+  import("@/pages/HistoryPage").then(({ HistoryPage }) => ({
+    default: HistoryPage,
+  })),
+);
+const SessionDetailPage = lazy(() =>
+  import("@/pages/SessionDetailPage").then(({ SessionDetailPage }) => ({
+    default: SessionDetailPage,
+  })),
+);
+const ComparePage = lazy(() =>
+  import("@/pages/ComparePage").then(({ ComparePage }) => ({
+    default: ComparePage,
+  })),
+);
+const UsersPage = lazy(() =>
+  import("@/pages/UsersPage").then(({ UsersPage }) => ({
+    default: UsersPage,
+  })),
+);
 
 export default function App() {
   const { isAuthenticated, isLoading } = useConvexAuth();

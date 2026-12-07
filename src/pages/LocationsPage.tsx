@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
 import {
@@ -6,6 +6,7 @@ import {
   Marker,
   Popup,
   TileLayer,
+  useMap,
   useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
@@ -48,6 +49,24 @@ function makePinIcon(color: string, active = false) {
 }
 
 type BasemapMode = "satellite" | "clean" | "osm";
+type TileLayerName = "base" | "roads" | "places";
+
+const DEFAULT_CENTER: L.LatLngTuple = [-7.282356, 112.794925];
+const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const LABEL_CREDIT = `Labels &copy; Esri, HERE, Garmin, the GIS User Community, and ${OSM_CREDIT}`;
+
+function InitialLocationView({ center }: { center: L.LatLngTuple | undefined }) {
+  const map = useMap();
+  const initialized = useRef(false);
+
+  useEffect(() => {
+    if (!center || initialized.current) return;
+    initialized.current = true;
+    map.setView(center, map.getZoom(), { animate: false });
+  }, [map, center]);
+
+  return null;
+}
 
 function MapClickHandler({
   enabled,
@@ -59,10 +78,8 @@ function MapClickHandler({
   useMapEvents({
     click(e) {
       if (!enabled) return;
-      onPick(
-        Number(e.latlng.lat.toFixed(6)),
-        Number(e.latlng.lng.toFixed(6)),
-      );
+      const { lat, lng } = e.latlng.wrap();
+      onPick(Number(lat.toFixed(6)), Number(lng.toFixed(6)));
     },
   });
   return null;
@@ -114,17 +131,50 @@ export function LocationsPage() {
   const [viewMode, setViewMode] = useState<"map" | "list">("map");
   const [basemap, setBasemap] = useState<BasemapMode>("satellite");
   const [showLabels, setShowLabels] = useState(true);
-  const [tileErrorCount, setTileErrorCount] = useState(0);
+  const [tileFailures, setTileFailures] = useState<
+    Partial<Record<TileLayerName, boolean>>
+  >({});
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<LocationFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
-  const mapCenter = useMemo<[number, number]>(() => {
-    if (locations && locations.length > 0) {
-      return [locations[0].latitude, locations[0].longitude];
-    }
-    return [-7.282356, 112.794925];
-  }, [locations]);
+  const initialLocation = locations?.[0];
+  const mapCenter: L.LatLngTuple | undefined = initialLocation
+    ? [initialLocation.latitude, initialLocation.longitude]
+    : locations
+      ? DEFAULT_CENTER
+      : undefined;
+
+  const tileEvents = useMemo(() => {
+    const forLayer = (layer: TileLayerName): L.LeafletEventHandlerFnMap => {
+      const setFailed = (failed: boolean) =>
+        setTileFailures((previous) =>
+          Boolean(previous[layer]) === failed
+            ? previous
+            : { ...previous, [layer]: failed },
+        );
+      return {
+        loading: () => setFailed(false),
+        tileerror: () => setFailed(true),
+      };
+    };
+    return {
+      base: forLayer("base"),
+      roads: forLayer("roads"),
+      places: forLayer("places"),
+    };
+  }, []);
+
+  const labelsFailed =
+    basemap === "satellite" &&
+    showLabels &&
+    (tileFailures.roads || tileFailures.places);
+
+  function changeView(mode: typeof viewMode) {
+    if (mode === viewMode) return;
+    setTileFailures({});
+    setViewMode(mode);
+  }
 
   const openCreateModal = (lat?: number, lng?: number) => {
     setForm({
@@ -248,14 +298,14 @@ export function LocationsPage() {
             <button
               type="button"
               aria-pressed={viewMode === "map"}
-              onClick={() => setViewMode("map")}
+              onClick={() => changeView("map")}
             >
               Peta
             </button>
             <button
               type="button"
               aria-pressed={viewMode === "list"}
-              onClick={() => setViewMode("list")}
+              onClick={() => changeView("list")}
             >
               Daftar ({locations?.length ?? 0})
             </button>
@@ -280,20 +330,23 @@ export function LocationsPage() {
         )}
       </div>
 
-      {tileErrorCount >= 3 && viewMode === "map" && (
+      {viewMode === "map" && (tileFailures.base || labelsFailed) && (
         <div className="page-notice page-notice-warn justify-between">
-          <span className="inline-flex items-center gap-2">
-            <WifiOff className="h-4 w-4 shrink-0" />
-            Peta gagal memuat sebagian ubin. Gunakan tampilan daftar sebagai
-            alternatif.
+          <span className="inline-flex items-center gap-2" role="status">
+            <WifiOff aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {tileFailures.base
+              ? "Peta gagal memuat sebagian ubin. Coba ganti mode peta atau buka daftar."
+              : "Sebagian label jalan atau tempat gagal dimuat."}
           </span>
-          <button
-            type="button"
-            onClick={() => setViewMode("list")}
-            className="font-extrabold text-[#1f556e] underline underline-offset-2 cursor-pointer"
-          >
-            Buka daftar
-          </button>
+          {tileFailures.base && (
+            <button
+              type="button"
+              onClick={() => changeView("list")}
+              className="font-extrabold text-[#1f556e] underline underline-offset-2 cursor-pointer"
+            >
+              Buka daftar
+            </button>
+          )}
         </div>
       )}
 
@@ -323,8 +376,9 @@ export function LocationsPage() {
                     type="button"
                     aria-pressed={basemap === item.id}
                     onClick={() => {
+                      if (basemap === item.id) return;
+                      setTileFailures({});
                       setBasemap(item.id);
-                      setTileErrorCount(0);
                     }}
                   >
                     {item.label}
@@ -337,7 +391,10 @@ export function LocationsPage() {
                   type="button"
                   className="map-label-toggle"
                   aria-pressed={showLabels}
-                  onClick={() => setShowLabels((v) => !v)}
+                  onClick={() => {
+                    setTileFailures(({ base }) => ({ base }));
+                    setShowLabels((value) => !value);
+                  }}
                   title="Tampilkan atau sembunyikan nama jalan dan tempat"
                 >
                   Label
@@ -346,40 +403,42 @@ export function LocationsPage() {
             </div>
 
             <MapContainer
-              center={mapCenter}
+              center={mapCenter ?? DEFAULT_CENTER}
               zoom={16}
               maxZoom={21}
+              worldCopyJump
               className="h-full w-full"
             >
+              <InitialLocationView center={mapCenter} />
               {basemap === "satellite" && (
                 <>
                   <TileLayer
                     key="esri-satellite"
-                    attribution="Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+                    attribution="Imagery &copy; Esri, Vantor, Earthstar Geographics, and the GIS User Community"
                     url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
                     maxNativeZoom={19}
                     maxZoom={21}
-                    eventHandlers={{
-                      tileerror: () => setTileErrorCount((c) => c + 1),
-                    }}
+                    eventHandlers={tileEvents.base}
                   />
                   {showLabels && (
                     <>
                       <TileLayer
                         key="esri-transport-labels"
-                        attribution="Labels &copy; Esri"
+                        attribution={LABEL_CREDIT}
                         url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"
                         maxNativeZoom={19}
                         maxZoom={21}
                         pane="shadowPane"
+                        eventHandlers={tileEvents.roads}
                       />
                       <TileLayer
                         key="esri-place-labels"
-                        attribution="Labels &copy; Esri"
+                        attribution={LABEL_CREDIT}
                         url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
                         maxNativeZoom={19}
                         maxZoom={21}
                         pane="shadowPane"
+                        eventHandlers={tileEvents.places}
                       />
                     </>
                   )}
@@ -389,26 +448,22 @@ export function LocationsPage() {
               {basemap === "clean" && (
                 <TileLayer
                   key="esri-world-topo"
-                  attribution="Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, Intermap, USGS, METI/NASA, and the GIS User Community"
+                  attribution={`Tiles &copy; <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer">Esri and data contributors</a>, including ${OSM_CREDIT}`}
                   url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
                   maxNativeZoom={19}
                   maxZoom={21}
-                  eventHandlers={{
-                    tileerror: () => setTileErrorCount((c) => c + 1),
-                  }}
+                  eventHandlers={tileEvents.base}
                 />
               )}
 
               {basemap === "osm" && (
                 <TileLayer
                   key="osm-standard"
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  attribution={`&copy; ${OSM_CREDIT}`}
+                  url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
                   maxNativeZoom={19}
                   maxZoom={21}
-                  eventHandlers={{
-                    tileerror: () => setTileErrorCount((c) => c + 1),
-                  }}
+                  eventHandlers={tileEvents.base}
                 />
               )}
 
@@ -431,6 +486,8 @@ export function LocationsPage() {
                   <Marker
                     key={loc._id}
                     position={[loc.latitude, loc.longitude]}
+                    alt={loc.name}
+                    title={loc.name}
                     icon={makePinIcon(pinColor, Boolean(loc.activeSessionId))}
                   >
                     <Popup>

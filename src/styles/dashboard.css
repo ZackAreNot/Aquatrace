@@ -223,6 +223,9 @@
   .recent-table .operator-avatar { width: 26px; height: 26px; }
   .ring-legend { column-gap: 7px; }
 }
+@media (min-width: 60rem) {
+  .dashboard-grid { min-height: calc(640px - var(--board-pad) - var(--board-foot)); }
+}
 @media (max-width: 59.99rem) {
   .dashboard-grid { height: auto; grid-template-rows: 94px 248px 246px; }
 }

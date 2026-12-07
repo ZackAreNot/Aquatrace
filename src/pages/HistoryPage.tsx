@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -9,7 +9,7 @@ import {
   SessionStatusBadge,
   SimulationBadge,
 } from "@/components/ui/status-badges";
-import { formatNumber, formatWibDateTime } from "@/lib/utils";
+import { formatNumber, formatWibDateTime, wibDateBounds } from "@/lib/utils";
 
 type SessionStatus =
   | ""
@@ -26,9 +26,10 @@ export function HistoryPage() {
   const locations = useQuery(api.locations.list, { includeArchived: true });
   const devices = useQuery(api.devices.list);
 
-  const [locationId, setLocationId] = useState(
-    searchParams.get("locationId") ?? "",
-  );
+  const locationParam = searchParams.get("locationId");
+  const locationId = locations?.find(
+    (location) => location._id === locationParam,
+  )?._id;
   const [deviceId, setDeviceId] = useState("");
   const [status, setStatus] = useState<SessionStatus>("");
   const [dataSource, setDataSource] = useState<"all" | "physical" | "simulated">(
@@ -46,29 +47,21 @@ export function HistoryPage() {
       endDateStr,
   );
 
-  const queryArgs = useMemo(() => {
-    const startDate = startDateStr
-      ? new Date(`${startDateStr}T00:00:00+07:00`).getTime()
-      : undefined;
-    const endDate = endDateStr
-      ? new Date(`${endDateStr}T23:59:59+07:00`).getTime()
-      : undefined;
-
-    return {
-      locationId: locationId ? (locationId as Id<"locations">) : undefined,
-      deviceId: deviceId ? (deviceId as Id<"devices">) : undefined,
-      status: status || undefined,
-      dataSource,
-      startDate: Number.isFinite(startDate) ? startDate : undefined,
-      endDate: Number.isFinite(endDate) ? endDate : undefined,
-      limit: 150,
-    };
-  }, [locationId, deviceId, status, dataSource, startDateStr, endDateStr]);
-
-  const sessions = useQuery(api.sessions.listSessions, queryArgs);
+  const sessions = useQuery(
+    api.sessions.listSessions,
+    locationParam && locations === undefined
+      ? "skip"
+      : {
+          locationId,
+          deviceId: deviceId ? (deviceId as Id<"devices">) : undefined,
+          status: status || undefined,
+          dataSource,
+          ...wibDateBounds(startDateStr, endDateStr),
+          limit: 150,
+        },
+  );
 
   const resetFilters = () => {
-    setLocationId("");
     setDeviceId("");
     setStatus("");
     setDataSource("all");
@@ -87,12 +80,12 @@ export function HistoryPage() {
       <div className="filter-bar grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
         <Select
           aria-label="Filter lokasi"
-          value={locationId}
+          value={locationId ?? ""}
           onChange={(e) => {
-            setLocationId(e.target.value);
-            setSearchParams(
-              e.target.value ? { locationId: e.target.value } : {},
-            );
+            const next = new URLSearchParams(searchParams);
+            if (e.target.value) next.set("locationId", e.target.value);
+            else next.delete("locationId");
+            setSearchParams(next);
           }}
         >
           <option value="">Semua lokasi</option>
@@ -182,7 +175,12 @@ export function HistoryPage() {
             </p>
           </div>
         ) : (
-          <div className="aqua-table-wrap">
+          <div
+            className="aqua-table-wrap"
+            role="region"
+            aria-label="Daftar riwayat sesi"
+            tabIndex={0}
+          >
             <table className="aqua-table min-w-[740px]">
               <thead>
                 <tr>
@@ -216,9 +214,14 @@ export function HistoryPage() {
                             {initials}
                           </span>
                           <div>
-                            <p className="font-extrabold text-[#17394c]">
+                            <Link
+                              to={`/history/${s._id}`}
+                              aria-label={`${s.locationSnapshot.name}, sesi ${s.sessionCode}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-extrabold text-[#17394c] hover:underline"
+                            >
                               {s.locationSnapshot.name}
-                            </p>
+                            </Link>
                             <p className="text-[11px] text-[#526b79]">
                               {s.operatorName}
                             </p>

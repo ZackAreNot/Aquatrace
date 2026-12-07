@@ -274,6 +274,10 @@
   color: #fff;
 }
 
+.loc-pill[aria-pressed="true"] > span {
+  box-shadow: 0 0 0 1px #fff;
+}
+
 /* Subtle icon action button inside lists */
 .icon-action {
   display: inline-grid;

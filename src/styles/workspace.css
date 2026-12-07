@@ -70,7 +70,6 @@
 .workspace-body, .dashboard-main, .workspace-page { min-width: 0; }
 .workspace-page, .dashboard-main { padding: var(--board-pad); }
 .route-view {
-  height: 100%;
   animation: route-enter 260ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 @keyframes route-enter {
@@ -84,6 +83,27 @@
   }
 }
 @media (min-width: 60rem) {
+  .workspace-stage {
+    --board-height: min(clamp(640px, 88dvh, 860px), calc(100dvh - 2 * var(--outer-gap)));
+  }
+  .workspace-frame {
+    height: var(--board-height);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .workspace-body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .workspace-body > main {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #9fbac5 transparent;
+    border-radius: 0 22px 22px 0;
+  }
+  .workspace-body > main:focus-visible { outline-offset: -3px; }
   .dashboard-main { padding: var(--board-pad) clamp(20px, 2.4vw, 38px) var(--board-foot) clamp(18px, 2.2vw, 34px); }
   .workspace-page { padding: var(--board-pad) clamp(20px, 2.4vw, 38px) clamp(22px, 2.2vw, 36px); }
 }
@@ -103,12 +123,9 @@
 }
 .desktop-rail {
   --profile-height: min(205px, calc(var(--board-height) * .285));
-  position: sticky;
-  top: max(12px, calc((100dvh - var(--board-height)) / 2 - .8vh));
-  align-self: start;
-  height: var(--board-height);
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   border-radius: 22px;
 }
@@ -239,7 +256,7 @@
 .rail-link span {
   transition: transform 260ms cubic-bezier(0.2, 0, 0, 1);
 }
-.desktop-rail .rail-link { min-height: min(clamp(38px, 3.2vw, 46px), calc((var(--board-height) - var(--profile-height) - 150px) / 8)); }
+.desktop-rail .rail-link { min-height: min(clamp(38px, 3.2vw, 46px), max(32px, calc((var(--board-height) - var(--profile-height) - 150px) / 8))); }
 .rail-link:not([aria-current="page"]):hover { background-color: rgb(255 255 255 / .08); }
 .rail-link:not([aria-current="page"]):hover svg { transform: translateX(1px); color: #d1ecf3; }
 .rail-link:active { transform: scale(0.985); }

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "convex/react";
 import {
   CartesianGrid,
@@ -19,6 +19,7 @@ import {
   formatNumber,
   formatWibDate,
   formatWibDateTime,
+  wibDateBounds,
 } from "@/lib/utils";
 
 type ParamKey = "ph" | "tds" | "temperature";
@@ -52,7 +53,7 @@ const tooltipStyle = {
 export function ComparePage() {
   const navigate = useNavigate();
   const locations = useQuery(api.locations.list, { includeArchived: true });
-  const [selectedIds, setSelectedIds] = useState<Id<"locations">[]>([]);
+  const [selection, setSelection] = useState<Id<"locations">[] | null>(null);
   const [parameter, setParameter] = useState<ParamKey>("ph");
   const [dataSource, setDataSource] = useState<"all" | "physical" | "simulated">(
     "all",
@@ -60,36 +61,35 @@ export function ComparePage() {
   const [startDateStr, setStartDateStr] = useState("");
   const [endDateStr, setEndDateStr] = useState("");
 
-  useEffect(() => {
-    if (!locations || locations.length === 0 || selectedIds.length > 0) return;
-    const active = locations.filter((l) => !l.archived).slice(0, 3);
-    setSelectedIds(active.map((l) => l._id));
-  }, [locations, selectedIds.length]);
-
-  const queryArgs = useMemo(() => {
-    const startDate = startDateStr
-      ? new Date(`${startDateStr}T00:00:00+07:00`).getTime()
-      : undefined;
-    const endDate = endDateStr
-      ? new Date(`${endDateStr}T23:59:59+07:00`).getTime()
-      : undefined;
-    return {
-      locationIds: selectedIds,
-      startDate: Number.isFinite(startDate) ? startDate : undefined,
-      endDate: Number.isFinite(endDate) ? endDate : undefined,
-      dataSource,
-    };
-  }, [selectedIds, startDateStr, endDateStr, dataSource]);
+  const defaultSelection =
+    locations
+      ?.filter((location) => !location.archived)
+      .slice(0, 3)
+      .map((location) => location._id) ?? [];
+  const selectedIds = selection ?? defaultSelection;
+  const locationColors = new Map(
+    locations?.map((location, index) => [
+      location._id,
+      LOCATION_COLORS[index % LOCATION_COLORS.length],
+    ]),
+  );
 
   const comparison = useQuery(
     api.sessions.getComparisonData,
-    selectedIds.length > 0 ? queryArgs : "skip",
+    selectedIds.length > 0
+      ? {
+          locationIds: selectedIds,
+          ...wibDateBounds(startDateStr, endDateStr),
+          dataSource,
+        }
+      : "skip",
   );
 
   const toggleLocation = (id: Id<"locations">) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setSelection((previous) => {
+      const ids = previous ?? defaultSelection;
+      return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+    });
   };
 
   const meta = PARAM_META[parameter];
@@ -141,6 +141,7 @@ export function ComparePage() {
 
     return { chartRows: rows, flatSessions: flat };
   }, [comparison, parameter]);
+  const hasChartData = flatSessions.some((session) => session.finalValue !== null);
 
   return (
     <div className="page-stack">
@@ -151,9 +152,9 @@ export function ComparePage() {
       {/* Location selector pills + inline filters */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          {locations?.map((loc, idx) => {
+        {locations?.map((loc) => {
             const selected = selectedIds.includes(loc._id);
-            const color = LOCATION_COLORS[idx % LOCATION_COLORS.length];
+            const color = locationColors.get(loc._id);
             return (
               <button
                 key={loc._id}
@@ -164,7 +165,7 @@ export function ComparePage() {
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: selected ? "#a0d4df" : color }}
+                  style={{ backgroundColor: color }}
                 />
                 {loc.name}
               </button>
@@ -234,8 +235,8 @@ export function ComparePage() {
               : undefined
           }
         >
-          {comparison.map((loc, idx) => {
-            const color = LOCATION_COLORS[idx % LOCATION_COLORS.length];
+          {comparison.map((loc) => {
+            const color = locationColors.get(loc.locationId) ?? LOCATION_COLORS[0];
             const validVals = loc.sessions
               .map((s) => s.summary?.[parameter]?.finalValue ?? null)
               .filter((v): v is number => v !== null);
@@ -302,10 +303,14 @@ export function ComparePage() {
             </div>
           </div>
 
-          {chartRows.length === 0 ? (
+          {!hasChartData ? (
             <div className="h-60">
               <div className="empty-plot">
-                <span>Belum ada sesi selesai untuk periode ini</span>
+                <span>
+                  {chartRows.length === 0
+                    ? "Belum ada sesi selesai untuk periode ini"
+                    : `Belum ada nilai ${meta.label} yang valid`}
+                </span>
               </div>
             </div>
           ) : (
@@ -355,9 +360,9 @@ export function ComparePage() {
                         ?.locationName ?? String(val)
                     }
                   />
-                  {comparison.map((loc, idx) => {
+                  {comparison.map((loc) => {
                     const color =
-                      LOCATION_COLORS[idx % LOCATION_COLORS.length];
+                      locationColors.get(loc.locationId) ?? LOCATION_COLORS[0];
                     return (
                       <Line
                         key={loc.locationId}
@@ -410,9 +415,13 @@ export function ComparePage() {
                     </td>
                     <td>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-xs font-semibold text-[#17394c]">
+                        <Link
+                          to={`/history/${row.sessionId}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-mono text-xs font-semibold text-[#17394c] hover:underline"
+                        >
                           {row.sessionCode}
-                        </span>
+                        </Link>
                         <SimulationBadge isSimulated={row.isSimulated} />
                       </div>
                     </td>
