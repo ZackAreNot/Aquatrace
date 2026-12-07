@@ -57,7 +57,8 @@ npm start
 
 Alur data:
 - **Perangkat → platform**: subscribe `aquatrace/+/data`, `aquatrace/+/status`, `aquatrace/+/ack` lalu POST ke `/api/iot/data`, `/api/iot/status`, `/api/iot/ack`. `deviceId` selalu diambil dari topic, bukan dari payload.
-- **Platform → perangkat**: polling `GET /api/iot/commands/pending?deviceId=...` setiap `COMMAND_POLL_MS`, lalu publish ke `aquatrace/<deviceId>/command`.
+- **Platform → perangkat**: polling `GET /api/iot/commands/pending` (tanpa parameter, mencakup semua perangkat) setiap `COMMAND_POLL_MS`, lalu publish ke `aquatrace/<deviceId>/command`. Polling diserialisasi (tidak boleh tumpang tindih) dan dilewati selama koneksi MQTT terputus agar perintah tidak ditandai `sent` tanpa bisa dikirim.
+- **Sinkronisasi ulang (PRD §9)**: setiap kali koneksi MQTT tersambung (termasuk setelah terputus), bridge langsung polling perintah. Backend menandai perintah kedaluwarsa saat polling, sehingga hanya perintah yang masih berlaku yang dikirim ulang; penyelarasan sesi dilakukan backend saat heartbeat perangkat berikutnya diterima.
 
 Uji tanpa hardware:
 
