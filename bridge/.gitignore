@@ -1,0 +1,5 @@
+node_modules
+.env
+broker.txt
+service-token.txt
+*.log

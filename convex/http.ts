@@ -194,7 +194,9 @@ http.route({
   }),
 });
 
-// GET /api/iot/commands/pending?deviceId=...  (bridge pulls commands for aquatrace/{deviceId}/command)
+// GET /api/iot/commands/pending  (bridge pulls commands)
+//   ?deviceId=<code>  → queued commands for that device only
+//   (no param)       → queued commands for ALL devices, grouped per device
 http.route({
   path: "/api/iot/commands/pending",
   method: "GET",
@@ -204,11 +206,13 @@ http.route({
 
     const url = new URL(request.url);
     const deviceId = url.searchParams.get("deviceId");
-    if (!deviceId) {
-      return jsonResponse(
-        { error: "MISSING_DEVICE_ID", message: "Query param deviceId wajib diisi." },
-        400,
+
+    if (deviceId === null) {
+      const perDevice = await ctx.runMutation(
+        internal.commands.pullAllPendingCommandsInternal,
+        {},
       );
+      return jsonResponse({ devices: perDevice }, 200);
     }
 
     const commands = await ctx.runMutation(

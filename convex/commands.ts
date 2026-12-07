@@ -1,5 +1,11 @@
 import { ConvexError, v } from "convex/values";
-import { internalMutation, mutation, query } from "./_generated/server";
+import {
+  internalMutation,
+  mutation,
+  query,
+  type MutationCtx,
+} from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { requireOperator, requireUser } from "./lib/authHelpers";
 import {
@@ -415,6 +421,43 @@ export const expireCommandIfUnacked = internalMutation({
   },
 });
 
+async function takeQueuedCommands(
+  ctx: MutationCtx,
+  deviceId: Id<"devices">,
+) {
+  const now = Date.now();
+  const queued = await ctx.db
+    .query("deviceCommands")
+    .withIndex("by_device_deliveryStatus", (q) =>
+      q.eq("deviceId", deviceId).eq("deliveryStatus", "queued"),
+    )
+    .collect();
+
+  const validCommands = [];
+  for (const cmd of queued) {
+    if (cmd.expiresAt <= now) {
+      await ctx.db.patch(cmd._id, {
+        deliveryStatus: "expired",
+        errorReason: "Kedaluwarsa sebelum dikirim ke bridge.",
+      });
+      continue;
+    }
+    await ctx.db.patch(cmd._id, { deliveryStatus: "sent" });
+    let sessionCode: string | null = null;
+    if (cmd.sessionId) {
+      const s = await ctx.db.get(cmd.sessionId);
+      sessionCode = s?.sessionCode ?? null;
+    }
+    validCommands.push({
+      commandId: cmd.commandId,
+      sessionId: sessionCode,
+      action: cmd.action,
+      expiresAt: new Date(cmd.expiresAt).toISOString(),
+    });
+  }
+  return validCommands;
+}
+
 export const pullPendingCommandsInternal = internalMutation({
   args: {
     deviceCode: v.string(),
@@ -428,36 +471,22 @@ export const pullPendingCommandsInternal = internalMutation({
       .unique();
     if (!device) return [];
 
-    const now = Date.now();
-    const queued = await ctx.db
-      .query("deviceCommands")
-      .withIndex("by_device_deliveryStatus", (q) =>
-        q.eq("deviceId", device._id).eq("deliveryStatus", "queued"),
-      )
-      .collect();
+    return takeQueuedCommands(ctx, device._id);
+  },
+});
 
-    const validCommands = [];
-    for (const cmd of queued) {
-      if (cmd.expiresAt <= now) {
-        await ctx.db.patch(cmd._id, {
-          deliveryStatus: "expired",
-          errorReason: "Kedaluwarsa sebelum dikirim ke bridge.",
-        });
-        continue;
+export const pullAllPendingCommandsInternal = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const devices = await ctx.db.query("devices").collect();
+
+    const perDevice = [];
+    for (const device of devices) {
+      const commands = await takeQueuedCommands(ctx, device._id);
+      if (commands.length > 0) {
+        perDevice.push({ deviceCode: device.deviceCode, commands });
       }
-      await ctx.db.patch(cmd._id, { deliveryStatus: "sent" });
-      let sessionCode: string | null = null;
-      if (cmd.sessionId) {
-        const s = await ctx.db.get(cmd.sessionId);
-        sessionCode = s?.sessionCode ?? null;
-      }
-      validCommands.push({
-        commandId: cmd.commandId,
-        sessionId: sessionCode,
-        action: cmd.action,
-        expiresAt: new Date(cmd.expiresAt).toISOString(),
-      });
     }
-    return validCommands;
+    return perDevice;
   },
 });
