@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 dotenv.config({ path: new URL("./.env", import.meta.url) });
 
-const { MQTT_URL, MQTT_USERNAME, MQTT_CA_FILE, CONVEX_SITE_URL, DEVICE_IDS = "", COMMAND_POLL_MS = "2000" } =
+const { MQTT_URL, MQTT_USERNAME, MQTT_CA_FILE, CONVEX_SITE_URL, COMMAND_POLL_MS = "2000" } =
   process.env;
 
 function bridgePath(name) {
@@ -112,38 +112,31 @@ client.on("message", async (topic, buf) => {
 });
 
 // ---- Convex -> MQTT (command polling) --------------------------------------
-const devices = DEVICE_IDS.split(",").map((s) => s.trim()).filter(Boolean);
-
 async function pollCommands() {
-  for (const deviceId of devices) {
-    try {
-      const res = await fetch(`${baseUrl}/api/iot/commands/pending?deviceId=${encodeURIComponent(deviceId)}`, {
-        headers: authHeaders,
-      });
-      if (!res.ok) {
-        console.warn(`[commands/pending ${deviceId}] HTTP ${res.status}`);
-        continue;
-      }
-      const { commands = [] } = await res.json();
+  try {
+    const res = await fetch(`${baseUrl}/api/iot/commands/pending`, {
+      headers: authHeaders,
+    });
+    if (!res.ok) {
+      console.warn(`[commands/pending] HTTP ${res.status}`);
+      return;
+    }
+    const { devices = [] } = await res.json();
+    for (const { deviceCode, commands = [] } of devices) {
       for (const cmd of commands) {
-        const topic = `aquatrace/${deviceId}/command`;
+        const topic = `aquatrace/${deviceCode}/command`;
         client.publish(topic, JSON.stringify(cmd), { qos: 1 }, (err) => {
           if (err) console.error(`publish ${topic} failed:`, err.message);
-          else console.log(`-> ${deviceId} ${cmd.action ?? cmd.commandId}`);
+          else console.log(`-> ${deviceCode} ${cmd.action ?? cmd.commandId}`);
         });
       }
-    } catch (err) {
-      console.error(`[commands/pending ${deviceId}] ${err.message}`);
     }
+  } catch (err) {
+    console.error(`[commands/pending] ${err.message}`);
   }
 }
 
-if (devices.length) {
-  setInterval(pollCommands, Number(COMMAND_POLL_MS) || 2000);
-  console.log("polling commands for:", devices.join(", "));
-} else {
-  console.warn("DEVICE_IDS empty — command direction disabled");
-}
+setInterval(pollCommands, Number(COMMAND_POLL_MS) || 2000);
 
 process.on("SIGINT", () => {
   console.log("\nshutting down");

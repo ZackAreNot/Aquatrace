@@ -45,7 +45,7 @@ Proses Node.js kecil yang menjembatani broker MQTT (EMQX Cloud Serverless, TLS p
 ```bash
 cd bridge
 npm install
-cp .env.example .env        # isi MQTT_URL, CONVEX_SITE_URL, DEVICE_IDS
+cp .env.example .env        # isi MQTT_URL, CONVEX_SITE_URL
 printf '%s' '<password aquatrace-bridge>' > broker.txt
 chmod 600 broker.txt
 printf '%s' '<BRIDGE_SERVICE_TOKEN>' > service-token.txt
