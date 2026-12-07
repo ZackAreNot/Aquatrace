@@ -224,4 +224,42 @@ http.route({
   }),
 });
 
+// POST /api/iot/diag  (aquatrace/{deviceId}/diag — raw pre-session diagnostics)
+http.route({
+  path: "/api/iot/diag",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const authErr = verifyBridgeAuth(request);
+    if (authErr) return authErr;
+
+    try {
+      const body = await request.json();
+      if (typeof body?.deviceId !== "string") {
+        return jsonResponse(
+          { error: "INVALID_PAYLOAD", message: "deviceId wajib diisi." },
+          400,
+        );
+      }
+
+      const num = (x: unknown) => (typeof x === "number" ? x : undefined);
+
+      const result = await ctx.runMutation(
+        internal.diagnostics.ingestDiagnosticsInternal,
+        {
+          deviceCode: body.deviceId,
+          phMv: num(body.phMv),
+          tdsMv: num(body.tdsMv),
+          temperatureC: num(body.temperatureC),
+          computedPh: num(body.computedPh),
+          computedTdsPpm: num(body.computedTdsPpm),
+        },
+      );
+
+      return jsonResponse(result, 200);
+    } catch (err) {
+      return jsonResponse({ error: "DIAG_ERROR", message: String(err) }, 400);
+    }
+  }),
+});
+
 export default http;
