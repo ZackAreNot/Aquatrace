@@ -84,6 +84,10 @@ client.on("connect", () => {
     if (err) return console.error("subscribe failed:", err.message);
     console.log("subscribed:", granted.map((g) => g.topic).join(", "));
   });
+  // Resync on every (re)connect (PRD §9): pull commands immediately. The
+  // backend expires stale commands during the pull, so only still-valid
+  // commands are delivered.
+  pollCommands();
 });
 
 client.on("reconnect", () => console.log("MQTT reconnecting..."));
@@ -112,7 +116,14 @@ client.on("message", async (topic, buf) => {
 });
 
 // ---- Convex -> MQTT (command polling) --------------------------------------
+// Serialized (no overlapping runs) and gated on the MQTT connection so a
+// command is never marked `sent` in Convex while the bridge cannot publish it.
+let polling = false;
+
 async function pollCommands() {
+  if (polling) return;
+  if (!client.connected) return;
+  polling = true;
   try {
     const res = await fetch(`${baseUrl}/api/iot/commands/pending`, {
       headers: authHeaders,
@@ -133,6 +144,8 @@ async function pollCommands() {
     }
   } catch (err) {
     console.error(`[commands/pending] ${err.message}`);
+  } finally {
+    polling = false;
   }
 }
 
