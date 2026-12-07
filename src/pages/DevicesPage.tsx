@@ -25,6 +25,7 @@ import {
   extractErrorMessage,
   formatRelativeTime,
   formatWibDate,
+  formatWibTime,
 } from "@/lib/utils";
 
 export function DevicesPage() {
@@ -211,6 +212,50 @@ export function DevicesPage() {
                     );
                   })}
                 </div>
+
+                {d.rawDiagnostics && (
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                    <span className="font-medium text-slate-500">
+                      Diagnostik mentah · {formatWibTime(d.rawDiagnostics.receivedAt)}
+                    </span>
+                    <span>
+                      pH probe:{" "}
+                      <span className="font-medium">
+                        {d.rawDiagnostics.phMv != null
+                          ? `${Math.round(d.rawDiagnostics.phMv)} mV`
+                          : "—"}
+                      </span>
+                      {d.rawDiagnostics.computedPh != null && (
+                        <span className="text-slate-400">
+                          {" "}
+                          (pH {d.rawDiagnostics.computedPh.toFixed(2)})
+                        </span>
+                      )}
+                    </span>
+                    <span>
+                      TDS probe:{" "}
+                      <span className="font-medium">
+                        {d.rawDiagnostics.tdsMv != null
+                          ? `${Math.round(d.rawDiagnostics.tdsMv)} mV`
+                          : "—"}
+                      </span>
+                      {d.rawDiagnostics.computedTdsPpm != null && (
+                        <span className="text-slate-400">
+                          {" "}
+                          ({Math.round(d.rawDiagnostics.computedTdsPpm)} ppm)
+                        </span>
+                      )}
+                    </span>
+                    <span>
+                      Suhu:{" "}
+                      <span className="font-medium">
+                        {d.rawDiagnostics.temperatureC != null
+                          ? `${d.rawDiagnostics.temperatureC.toFixed(2)} °C`
+                          : "—"}
+                      </span>
+                    </span>
+                  </div>
+                )}
 
                 {d.activeSession && (
                   <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">

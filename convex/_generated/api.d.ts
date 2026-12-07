@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as commands from "../commands.js";
 import type * as devices from "../devices.js";
+import type * as diagnostics from "../diagnostics.js";
 import type * as http from "../http.js";
 import type * as lib_authHelpers from "../lib/authHelpers.js";
 import type * as lib_constants from "../lib/constants.js";
@@ -31,6 +32,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   commands: typeof commands;
   devices: typeof devices;
+  diagnostics: typeof diagnostics;
   http: typeof http;
   "lib/authHelpers": typeof lib_authHelpers;
   "lib/constants": typeof lib_constants;
