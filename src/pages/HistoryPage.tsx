@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import vials from "@/assets/sample-vials.webp";
 import { Input, Select } from "@/components/ui/input";
 import {
   SessionStatusBadge,
@@ -77,9 +78,13 @@ export function HistoryPage() {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Open inline filter row — no nested card wrapper */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="page-stack">
+      <p className="page-subtitle">
+        Telusuri sesi tersimpan, saring menurut lokasi atau tanggal, lalu buka
+        untuk ekspor CSV.
+      </p>
+
+      <div className="filter-bar grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
         <Select
           aria-label="Filter lokasi"
           value={locationId}
@@ -153,89 +158,115 @@ export function HistoryPage() {
       </div>
 
       {hasFilters && (
-        <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="flex items-center justify-between px-1 text-xs font-semibold text-[#526b79]">
           <span>{sessions?.length ?? 0} sesi ditemukan</span>
           <button
             type="button"
             onClick={resetFilters}
-            className="font-medium text-blue-600 hover:underline cursor-pointer"
+            className="font-bold text-[#226381] hover:underline cursor-pointer"
           >
             Reset filter
           </button>
         </div>
       )}
 
-      {/* Clean single table with clickable rows */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/75 bg-white">
+      <div className="page-panel-flush">
         {sessions === undefined ? (
-          <div className="h-40 animate-pulse bg-slate-50" />
+          <div className="h-44 animate-pulse bg-[#f4f8f9]" />
         ) : sessions.length === 0 ? (
-          <div className="p-12 text-center text-sm text-slate-400">
-            Tidak ada sesi yang sesuai filter.
+          <div className="page-empty">
+            <img src={vials} alt="" />
+            <strong>Tidak ada sesi yang sesuai</strong>
+            <p>
+              Ubah kriteria filter di atas atau mulai pengambilan sampel baru.
+            </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[740px] border-collapse text-left text-xs">
+          <div className="aqua-table-wrap">
+            <table className="aqua-table min-w-[740px]">
               <thead>
-                <tr className="border-b border-slate-100 text-slate-500">
-                  <th className="px-5 py-3 font-medium">Sesi</th>
-                  <th className="px-4 py-3 font-medium">Lokasi</th>
-                  <th className="px-4 py-3 font-medium">Perangkat</th>
-                  <th className="px-4 py-3 font-medium">Waktu</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 text-right font-medium">
-                    Ringkasan Akhir
+                <tr>
+                  <th scope="col">Lokasi &amp; operator</th>
+                  <th scope="col">Kode sesi</th>
+                  <th scope="col">Perangkat</th>
+                  <th scope="col">Waktu</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="text-right">
+                    Ringkasan akhir
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {sessions.map((s) => (
-                  <tr
-                    key={s._id}
-                    onClick={() => navigate(`/history/${s._id}`)}
-                    className="cursor-pointer transition-colors hover:bg-blue-50/40"
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-semibold text-slate-900">
-                          {s.sessionCode}
-                        </span>
-                        <SimulationBadge isSimulated={s.isSimulated} />
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 font-medium text-slate-800">
-                      {s.locationSnapshot.name}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="font-mono text-slate-600">
+              <tbody>
+                {sessions.map((s) => {
+                  const initials = s.operatorName
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => Array.from(w)[0])
+                    .join("");
+                  return (
+                    <tr
+                      key={s._id}
+                      onClick={() => navigate(`/history/${s._id}`)}
+                      className="is-clickable"
+                    >
+                      <td>
+                        <div className="flex items-center gap-2.5">
+                          <span aria-hidden="true" className="operator-avatar">
+                            {initials}
+                          </span>
+                          <div>
+                            <p className="font-extrabold text-[#17394c]">
+                              {s.locationSnapshot.name}
+                            </p>
+                            <p className="text-[11px] text-[#526b79]">
+                              {s.operatorName}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xs font-semibold text-[#17394c]">
+                            {s.sessionCode}
+                          </span>
+                          <SimulationBadge isSimulated={s.isSimulated} />
+                        </div>
+                      </td>
+                      <td className="font-mono text-xs text-[#526b79]">
                         {s.deviceCode}
-                      </span>
-                      <span className="ml-1.5 text-slate-400">
-                        · {s.operatorName}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-slate-500 tabular-nums">
-                      {formatWibDateTime(s.startedAt)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <SessionStatusBadge
-                        status={s.status}
-                        finishAckDelayed={s.finishAckDelayed}
-                      />
-                    </td>
-                    <td className="px-5 py-3.5 text-right font-mono text-slate-700 tabular-nums">
-                      {s.summary?.hasValidData ? (
-                        <span>
-                          pH {formatNumber(s.summary.ph.finalValue, 2)} ·{" "}
-                          {formatNumber(s.summary.tds.finalValue, 0)} ppm ·{" "}
-                          {formatNumber(s.summary.temperature.finalValue, 1)} °C
-                        </span>
-                      ) : (
-                        <span className="font-sans text-slate-400">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="font-mono text-xs text-[#526b79] tabular-nums">
+                        {formatWibDateTime(s.startedAt)}
+                      </td>
+                      <td>
+                        <SessionStatusBadge
+                          status={s.status}
+                          finishAckDelayed={s.finishAckDelayed}
+                        />
+                      </td>
+                      <td className="text-right font-mono tabular-nums">
+                        {s.summary?.hasValidData ? (
+                          <div>
+                            <strong className="text-xs font-bold text-[#17394c]">
+                              pH {formatNumber(s.summary.ph.finalValue, 2)}
+                            </strong>
+                            <p className="text-[11px] text-[#526b79]">
+                              {formatNumber(s.summary.tds.finalValue, 0)} ppm ·{" "}
+                              {formatNumber(
+                                s.summary.temperature.finalValue,
+                                1,
+                              )}{" "}
+                              °C
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="font-sans text-[#78919e]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

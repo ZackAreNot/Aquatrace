@@ -1,0 +1,433 @@
+/* Shared inner-page styles matching workspace.css & dashboard.css */
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.8vw, 22px);
+  color: var(--ink);
+}
+
+.page-panel {
+  min-width: 0;
+  padding: clamp(16px, 1.7vw, 24px);
+  border-radius: clamp(14px, 1.55vw, 22px);
+  background: #fff;
+}
+
+.page-panel-flush {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: clamp(14px, 1.55vw, 22px);
+  background: #fff;
+}
+
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.page-subtitle {
+  margin: -0.75rem 0 0;
+  color: var(--muted-ink);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* Segmented pill switcher matching dashboard .parameter-switch */
+.pill-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #d6e6eb;
+}
+
+.pill-switch-light {
+  background: #eaf2f4;
+}
+
+.pill-switch button {
+  padding: 6px 14px;
+  border-radius: 9999px;
+  color: #3d5d6e;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 140ms, color 140ms;
+}
+
+.pill-switch button:hover {
+  color: var(--ink);
+}
+
+.pill-switch button[aria-pressed="true"] {
+  background: #2c526a;
+  color: #fff;
+}
+
+/* Unified horizontal metric strip */
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: clamp(14px, 1.55vw, 22px);
+  background: #fff;
+}
+
+.metric-cell {
+  position: relative;
+  min-width: 0;
+  padding: clamp(16px, 1.6vw, 22px);
+}
+
+.metric-cell + .metric-cell {
+  border-left: 1px dashed #d7e2e7;
+}
+
+.metric-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+@media (max-width: 42rem) {
+  .metric-strip {
+    grid-template-columns: 1fr;
+  }
+  .metric-cell + .metric-cell {
+    border-left: 0;
+    border-top: 1px dashed #d7e2e7;
+  }
+}
+
+/* Filter pill inputs floating on desk */
+.filter-bar {
+  display: grid;
+  gap: 10px;
+}
+
+.filter-bar select,
+.filter-bar input {
+  height: 38px;
+  border: 1px solid #cfe0e6;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Coastal table matching dashboard .recent-table */
+.aqua-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #bfd1d8 transparent;
+}
+
+.aqua-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.79rem;
+}
+
+.aqua-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f6fafb;
+}
+
+.aqua-table th {
+  padding: 11px 16px;
+  border-bottom: 1px dashed #d7e2e7;
+  color: var(--muted-ink);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.aqua-table td {
+  padding: 13px 16px;
+  border-bottom: 1px dashed #dfe8eb;
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.aqua-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.aqua-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 130ms;
+}
+
+.aqua-table tbody tr.is-clickable:hover {
+  background: #f1f7f9;
+}
+
+.aqua-table tr:nth-child(3n + 2) .operator-avatar {
+  background: #f1ddbe;
+  color: #674d32;
+}
+
+.aqua-table tr:nth-child(3n) .operator-avatar {
+  background: #d7e9df;
+  color: #375958;
+}
+
+/* Dashed list rows inside white panels */
+.dashed-list > * + * {
+  border-top: 1px dashed #d7e2e7;
+}
+
+/* Soft contextual notices */
+.page-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.page-notice-warn {
+  background: #f7ecd9;
+  color: #674921;
+}
+
+.page-notice-danger {
+  background: #fae4dc;
+  color: #743b32;
+}
+
+.page-notice-info {
+  background: #d8ecf1;
+  color: #194459;
+}
+
+/* Illustrated empty state matching dashboard .session-empty */
+.page-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.page-empty img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.page-empty strong {
+  color: var(--ink);
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.page-empty p {
+  max-width: 34ch;
+  color: var(--muted-ink);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* Location toggle pills on Compare page */
+.loc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms, color 140ms, border-color 140ms;
+}
+
+.loc-pill:hover {
+  border-color: #a9ccd6;
+}
+
+.loc-pill[aria-pressed="true"] {
+  background: #284c60;
+  color: #fff;
+}
+
+/* Subtle icon action button inside lists */
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  color: var(--muted-ink);
+  cursor: pointer;
+  transition: background-color 130ms, color 130ms;
+}
+
+.icon-action:hover {
+  background: #eaf2f4;
+  color: var(--ink);
+}
+
+/* Slide-over Simulator drawer matching workspace rail */
+.sim-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, 376px);
+  background: #f6fafb;
+  color: var(--ink);
+  border-left: 1px solid #cde0e6;
+  box-shadow: -18px 0 42px -24px rgb(20 53 69 / 0.36);
+}
+
+.sim-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: var(--rail);
+  color: #eff8fa;
+}
+
+.sim-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 0.76rem;
+  scrollbar-width: thin;
+  scrollbar-color: #bfd1d8 transparent;
+}
+
+.sim-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.sim-drawer-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px dashed #d3e1e6;
+  background: #eef5f7;
+  color: var(--muted-ink);
+  font-size: 0.69rem;
+  font-weight: 600;
+}
+
+/* Workspace map frame */
+.map-shell {
+  position: relative;
+  height: clamp(440px, 64dvh, 620px);
+  width: 100%;
+  overflow: hidden;
+  border-radius: clamp(14px, 1.55vw, 22px);
+  background: #fff;
+  padding: 6px;
+}
+
+.map-shell .leaflet-container {
+  height: 100%;
+  width: 100%;
+  border-radius: clamp(10px, 1.2vw, 17px);
+  background: #e8f0f2;
+}
+
+.map-shell[data-basemap="satellite"] .leaflet-container {
+  background: #1a3342;
+}
+
+.map-shell[data-basemap="satellite"] .leaflet-tile-pane > .leaflet-layer:first-child img {
+  filter: contrast(1.04) saturate(1.06);
+}
+
+.map-style-bar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-style-pills {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px -6px rgb(15 39 54 / 0.35);
+}
+
+.map-style-pills button {
+  padding: 5px 12px;
+  border-radius: 9999px;
+  color: #365668;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.map-style-pills button:hover {
+  color: var(--ink);
+}
+
+.map-style-pills button[aria-pressed="true"] {
+  background: #284c60;
+  color: #fff;
+}
+
+.map-label-toggle {
+  padding: 6px 11px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(8px);
+  color: #365668;
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 6px 20px -6px rgb(15 39 54 / 0.35);
+  cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.map-label-toggle[aria-pressed="true"] {
+  background: #284c60;
+  color: #fff;
+}

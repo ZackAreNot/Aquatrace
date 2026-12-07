@@ -5,7 +5,9 @@ import {
   useSignUpWithUsernamePassword,
 } from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../../convex/_generated/api";
-import { Droplets, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import samplingScene from "@/assets/field-sampling.webp";
+import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 
@@ -46,8 +48,12 @@ function mapAuthError(userError: {
 }
 
 export function LoginPage() {
-  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth);
-  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth);
+  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(
+    api.auth,
+  );
+  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(
+    api.auth,
+  );
   const updateMyName = useMutation(api.users.updateMyName);
 
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
@@ -85,148 +91,70 @@ export function LoginPage() {
     }
   };
 
+  const isRegistering = mode === "signUp";
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-blue-50/70 via-[#f8fafc] to-[#f8fafc] px-4 py-12">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
-            <Droplets className="h-5 w-5" />
+    <main className="auth-stage">
+      <div className="auth-frame">
+        <div className="auth-paper">
+          <img className="auth-art" src={samplingScene} width={1120} height={840} alt="Ilustrasi petugas mengambil sampel air danau dari dermaga." />
+        </div>
+        <div className="auth-scene">
+          <Brand />
+          <div className="auth-caption">
+            <span>Sampling air berbasis IoT</span>
+            <span>pH · TDS · Suhu</span>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            AquaTrace
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Platform sampling air berbasis IoT
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6">
-          <h2 className="text-base font-semibold text-slate-900">
-            {mode === "signIn" ? "Masuk" : "Buat Akun"}
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            {mode === "signIn"
-              ? "Masukkan akun terdaftar untuk membuka dashboard."
-              : "Akun pertama otomatis menjadi Admin; akun berikutnya Peninjau."}
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {mode === "signUp" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="displayName">Nama Lengkap</Label>
-                <Input
-                  id="displayName"
-                  type="text"
-                  placeholder="Nama Anda"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  disabled={pending}
-                />
+        <section className="auth-access" aria-labelledby="judul-login">
+          <div className="auth-form">
+            <h1 id="judul-login">{isRegistering ? "Buat akun" : "Masuk"}</h1>
+            {isRegistering && <p className="auth-note">Akun pertama mendapat peran Admin. Akun berikutnya mendapat peran Peninjau.</p>}
+            <form onSubmit={handleSubmit}>
+              {isRegistering && (
+                <div className="auth-field">
+                  <Label htmlFor="displayName">Nama lengkap</Label>
+                  <Input id="displayName" name="displayName" autoComplete="name" placeholder="Nama Anda"
+                    value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={pending} />
+                </div>
+              )}
+              <div className="auth-field">
+                <Label htmlFor="username">Email atau username</Label>
+                <Input id="username" name="username" autoComplete="username" placeholder="nama@contoh.id"
+                  value={username} onChange={(e) => setUsername(e.target.value)} required disabled={pending} />
               </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label htmlFor="username">Email atau Username</Label>
-              <Input
-                id="username"
-                name="username"
-                type="text"
-                autoComplete="username"
-                placeholder="nama@aquatrace.id"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                disabled={pending}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Kata Sandi</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete={
-                    mode === "signIn" ? "current-password" : "new-password"
-                  }
-                  placeholder="Minimal 10 karakter"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pr-10"
-                  required
-                  disabled={pending}
-                />
-                <button
-                  type="button"
-                  aria-label={
-                    showPassword
-                      ? "Sembunyikan kata sandi"
-                      : "Tampilkan kata sandi"
-                  }
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2.5 top-2 rounded p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+              <div className="auth-field">
+                <Label htmlFor="password">Kata sandi</Label>
+                <div className="password-field">
+                  <Input id="password" name="password" type={showPassword ? "text" : "password"}
+                    autoComplete={isRegistering ? "new-password" : "current-password"}
+                    placeholder={isRegistering ? "Minimal 10 karakter" : "Masukkan kata sandi"}
+                    value={password} onChange={(e) => setPassword(e.target.value)} required disabled={pending} />
+                  <button type="button" aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}>
+                    {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  </button>
+                </div>
               </div>
-            </div>
-
-            {error && (
-              <p
-                role="alert"
-                className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700"
-              >
-                {error}
-              </p>
-            )}
-
-            <Button type="submit" className="w-full" disabled={pending}>
-              {pending
-                ? "Memproses..."
-                : mode === "signIn"
-                  ? "Masuk"
-                  : "Daftar"}
-            </Button>
-          </form>
-
-          <p className="mt-5 text-center text-xs text-slate-500">
-            {mode === "signIn" ? (
-              <>
-                Belum punya akun?{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signUp");
-                    setError(null);
-                  }}
-                  className="font-medium text-blue-600 hover:underline cursor-pointer"
-                >
-                  Daftar
-                </button>
-              </>
-            ) : (
-              <>
-                Sudah punya akun?{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signIn");
-                    setError(null);
-                  }}
-                  className="font-medium text-blue-600 hover:underline cursor-pointer"
-                >
-                  Masuk
-                </button>
-              </>
-            )}
-          </p>
-        </div>
+              {error && <p role="alert" className="auth-error">{error}</p>}
+              <Button className="login-submit" type="submit" disabled={pending}>
+                {pending && <LoaderCircle size={16} className="motion-safe:animate-spin" aria-hidden="true" />}
+                {pending ? "Memproses…" : isRegistering ? "Daftar" : "Masuk ke AquaTrace"}
+              </Button>
+            </form>
+            <p className="auth-switch">
+              {isRegistering ? "Sudah punya akun?" : "Belum punya akun?"}{" "}
+              <button type="button" disabled={pending} onClick={() => {
+                setMode(isRegistering ? "signIn" : "signUp");
+                setError(null);
+              }}>
+                {isRegistering ? "Masuk" : "Daftar"}
+              </button>
+            </p>
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

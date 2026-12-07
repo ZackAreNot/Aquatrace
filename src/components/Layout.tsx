@@ -1,13 +1,20 @@
-import { useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+} from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { api } from "../../convex/_generated/api";
+import * as Dialog from "@radix-ui/react-dialog";
 import {
   Activity,
   BarChart3,
   Cpu,
-  Droplets,
   FlaskConical,
   History,
   LayoutDashboard,
@@ -17,253 +24,324 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { RoleBadge } from "@/components/ui/status-badges";
+import { api } from "../../convex/_generated/api";
+import diver from "@/assets/diver.webp";
+import { Brand } from "@/components/Brand";
 import { SimulatorDrawer } from "@/components/SimulatorDrawer";
 
-const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/locations", label: "Peta & Lokasi", icon: MapPin, end: false },
-  { to: "/devices", label: "Perangkat", icon: Cpu, end: false },
-  { to: "/sampling", label: "Sampling", icon: Activity, end: false },
-  { to: "/history", label: "Riwayat", icon: History, end: false },
-  { to: "/compare", label: "Perbandingan", icon: BarChart3, end: false },
+interface NavItem {
+  to: string;
+  label: string;
+  icon: ComponentType<{
+    "aria-hidden"?: boolean;
+    size?: number;
+    strokeWidth?: number;
+  }>;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/locations", label: "Peta & Lokasi", icon: MapPin },
+  { to: "/devices", label: "Perangkat", icon: Cpu },
+  { to: "/sampling", label: "Sampling", icon: Activity },
+  { to: "/history", label: "Riwayat", icon: History },
+  { to: "/compare", label: "Perbandingan", icon: BarChart3 },
 ];
+const ADMIN_ITEM: NavItem = { to: "/users", label: "Akun & Peran", icon: Users };
+const ROLE_LABELS = {
+  admin: "Admin",
+  operator: "Operator",
+  reviewer: "Peninjau",
+};
+
+interface IndicatorMetrics {
+  y: number;
+  height: number;
+  visible: boolean;
+  durationMs: number;
+}
+
+function RailNav({
+  items,
+  pathname,
+  canOperate,
+  simulatorOpen,
+  onNavigate,
+  onOpenSimulator,
+}: {
+  items: NavItem[];
+  pathname: string;
+  canOperate: boolean;
+  simulatorOpen: boolean;
+  onNavigate: () => void;
+  onOpenSimulator: () => void;
+}) {
+  const navRef = useRef<HTMLElement | null>(null);
+  const prevYRef = useRef<number | null>(null);
+  const [animated, setAnimated] = useState(false);
+  const [metrics, setMetrics] = useState<IndicatorMetrics>({
+    y: 0,
+    height: 40,
+    visible: false,
+    durationMs: 360,
+  });
+
+  const measure = useCallback((allowAnimate: boolean) => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>(
+      '.rail-link[aria-current="page"]',
+    );
+    if (!activeEl) {
+      setMetrics((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+
+    const nextY = activeEl.offsetTop;
+    const nextHeight = activeEl.offsetHeight;
+    const delta =
+      prevYRef.current !== null ? Math.abs(nextY - prevYRef.current) : 0;
+    // Scale duration gently by travel distance so short hops stay snappy and long jumps feel fluid
+    const durationMs = Math.round(
+      Math.min(480, Math.max(300, 270 + delta * 0.45)),
+    );
+    prevYRef.current = nextY;
+
+    setAnimated(allowAnimate);
+    setMetrics({
+      y: nextY,
+      height: nextHeight,
+      visible: true,
+      durationMs,
+    });
+  }, []);
+
+  // Measure immediately on route / item list changes
+  useLayoutEffect(() => {
+    measure(prevYRef.current !== null);
+  }, [pathname, items.length, measure]);
+
+  // Enable smooth transitions after initial paint without animating from y=0
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setAnimated(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  // Keep pill aligned cleanly when window or sidebar resizes
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => measure(false));
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  const indicatorStyle = {
+    "--indicator-y": `${metrics.y}px`,
+    "--indicator-h": `${metrics.height}px`,
+    "--indicator-dur": `${metrics.durationMs}ms`,
+  } as CSSProperties;
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label="Navigasi utama"
+      className="rail-nav"
+      data-indicator-ready={metrics.visible ? "true" : "false"}
+    >
+      <span
+        aria-hidden="true"
+        className="rail-indicator"
+        data-visible={metrics.visible ? "true" : "false"}
+        data-animated={animated ? "true" : "false"}
+        style={indicatorStyle}
+      />
+
+      {items.map(({ to, label, icon: Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={to === "/"}
+          className="rail-link"
+          onClick={onNavigate}
+        >
+          <Icon aria-hidden={true} size={18} strokeWidth={1.75} />
+          <span>{label}</span>
+        </NavLink>
+      ))}
+
+      {canOperate && (
+        <button
+          type="button"
+          className="rail-link"
+          aria-expanded={simulatorOpen}
+          data-sim-open={simulatorOpen ? "true" : "false"}
+          onClick={onOpenSimulator}
+        >
+          <FlaskConical aria-hidden={true} size={18} strokeWidth={1.75} />
+          <span>Simulator</span>
+        </button>
+      )}
+    </nav>
+  );
+}
 
 export function Layout() {
   const user = useQuery(api.users.getCurrentUser);
   const { signOut } = useAuthActions();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [simulatorOpen, setSimulatorOpen] = useState(false);
-
+  const isDashboard = pathname === "/";
+  const items = user?.isAdmin ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS;
   const pageTitle =
-    NAV_ITEMS.find((n) =>
-      n.end ? location.pathname === n.to : location.pathname.startsWith(n.to),
-    )?.label ??
-    (location.pathname.startsWith("/users") ? "Akun & Peran" : "AquaTrace");
+    [...NAV_ITEMS, ADMIN_ITEM].find(
+      ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
+    )?.label ?? "AquaTrace";
+  const routeKey = pathname.split("/")[1] || "dashboard";
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const desktop = window.matchMedia("(min-width: 60rem)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileMenuOpen(false);
+    };
+    closeOnDesktop();
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [mobileMenuOpen]);
+
+  function openSimulator() {
+    setMobileMenuOpen(false);
+    setSimulatorOpen(true);
+  }
+
+  function renderRailContent() {
+    return (
+      <>
+        <div className="rail-profile">
+          <div className="profile-ring">
+            <div className="profile-portrait">
+              <img src={diver} alt="" />
+            </div>
+          </div>
+          <strong title={user?.displayName}>
+            {user?.displayName ?? "AquaTrace"}
+          </strong>
+          <p>
+            {user && ROLE_LABELS[user.role]}
+            {user?.username && user.username !== user.displayName && (
+              <span title={user.username}> · {user.username}</span>
+            )}
+          </p>
+        </div>
+
+        <RailNav
+          items={items}
+          pathname={pathname}
+          canOperate={Boolean(user?.canOperate)}
+          simulatorOpen={simulatorOpen}
+          onNavigate={() => setMobileMenuOpen(false)}
+          onOpenSimulator={openSimulator}
+        />
+
+        <div className="rail-foot">
+          <div className="rail-parameters">
+            <span>Parameter air</span>
+            <ul aria-label="Parameter pengukuran">
+              <li>pH</li>
+              <li>TDS</li>
+              <li>°C</li>
+            </ul>
+          </div>
+          <div className="rail-signature">
+            <Brand />
+            {user && (
+              <button
+                type="button"
+                aria-label="Keluar"
+                title="Keluar"
+                onClick={() => void signOut()}
+              >
+                <LogOut size={17} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-900">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200/75 bg-white lg:flex">
-        <div className="flex h-16 items-center gap-2.5 px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <Droplets className="h-4 w-4" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-slate-900">
-            AquaTrace
-          </span>
-        </div>
-
-        <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label="Navigasi utama">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </NavLink>
-            );
-          })}
-
-          {user?.isAdmin && (
-            <div className="pt-4">
-              <NavLink
-                to="/users"
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-                  )
-                }
-              >
-                <Users className="h-4 w-4 shrink-0" />
-                Akun &amp; Peran
-              </NavLink>
-            </div>
-          )}
-        </nav>
-
-        {user && (
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3.5">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-slate-800">
-                {user.displayName}
-              </p>
-              <div className="mt-1">
-                <RoleBadge role={user.role} />
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              title="Keluar"
-              aria-label="Keluar"
-              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-      </aside>
-
-      {/* Mobile sidebar drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-slate-950/35"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col bg-white shadow-xl">
-            <div className="flex h-16 items-center justify-between px-4">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-                  <Droplets className="h-4 w-4" />
-                </div>
-                <span className="text-base font-bold text-slate-900">
-                  AquaTrace
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Tutup menu"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <nav className="flex-1 space-y-0.5 px-3 py-2">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
-                        isActive
-                          ? "bg-blue-50 text-blue-700"
-                          : "text-slate-600 hover:bg-slate-50",
-                      )
-                    }
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </NavLink>
-                );
-              })}
-              {user?.isAdmin && (
-                <NavLink
-                  to="/users"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
-                      isActive
-                        ? "bg-blue-50 text-blue-700"
-                        : "text-slate-600 hover:bg-slate-50",
-                    )
-                  }
-                >
-                  <Users className="h-4 w-4" />
-                  Akun &amp; Peran
-                </NavLink>
-              )}
-            </nav>
-            {user && (
-              <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3.5">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-800">
-                    {user.displayName}
-                  </p>
-                  <div className="mt-1">
-                    <RoleBadge role={user.role} />
-                  </div>
-                </div>
+    <Dialog.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+      <div className="workspace-stage">
+        <div className="workspace-frame">
+          <aside className="workspace-rail desktop-rail">
+            {renderRailContent()}
+          </aside>
+          <div className="workspace-body">
+            <header className="mobile-head">
+              <Dialog.Trigger asChild>
+                <button type="button" aria-label="Buka menu navigasi">
+                  <Menu size={21} aria-hidden="true" />
+                </button>
+              </Dialog.Trigger>
+              <Brand />
+              {user?.canOperate && (
                 <button
                   type="button"
-                  onClick={() => void signOut()}
-                  aria-label="Keluar"
-                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="mobile-simulator"
+                  aria-label="Simulator"
+                  aria-expanded={simulatorOpen}
+                  onClick={openSimulator}
                 >
-                  <LogOut className="h-4 w-4" />
+                  <FlaskConical size={18} aria-hidden="true" />
                 </button>
-              </div>
-            )}
-          </aside>
-        </div>
-      )}
-
-      {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/70 bg-white/90 px-4 backdrop-blur-sm sm:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="Buka menu navigasi"
-              onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+              )}
+            </header>
+            <main
+              id="konten-utama"
+              className={isDashboard ? "dashboard-main" : "workspace-page"}
             >
-              <Menu className="h-5 w-5" />
-            </button>
-            <h1 className="text-base font-semibold tracking-tight text-slate-900">
-              {pageTitle}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {user && !user.canOperate && (
-              <span className="text-xs text-slate-500">Mode Peninjau</span>
-            )}
-            {user?.canOperate && (
-              <button
-                type="button"
-                onClick={() => setSimulatorOpen((v) => !v)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
-                  simulatorOpen
-                    ? "bg-blue-600 text-white"
-                    : "bg-blue-50 text-blue-700 hover:bg-blue-100",
+              <div key={routeKey} className="route-view">
+                {isDashboard ? (
+                  <h1 className="sr-only">Dashboard AquaTrace</h1>
+                ) : (
+                  <h1 className="workspace-title">{pageTitle}</h1>
                 )}
-              >
-                <FlaskConical className="h-3.5 w-3.5" />
-                Simulator
-              </button>
-            )}
+                <Outlet />
+              </div>
+            </main>
           </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          <Outlet />
-        </main>
+        </div>
       </div>
 
-      {/* Persistent Simulator Drawer for Operator/Admin */}
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-navy/55" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="workspace-rail mobile-rail"
+        >
+          <Dialog.Title className="sr-only">Navigasi AquaTrace</Dialog.Title>
+          <Dialog.Close asChild>
+            <button
+              type="button"
+              className="rail-close"
+              aria-label="Tutup menu"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </Dialog.Close>
+          {renderRailContent()}
+        </Dialog.Content>
+      </Dialog.Portal>
+
       {user?.canOperate && (
         <SimulatorDrawer
           open={simulatorOpen}
           onClose={() => setSimulatorOpen(false)}
         />
       )}
-    </div>
+    </Dialog.Root>
   );
 }

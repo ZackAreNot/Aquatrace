@@ -33,13 +33,21 @@ const PARAM_META: Record<
 };
 
 const LOCATION_COLORS = [
-  "#2563eb",
-  "#0284c7",
-  "#1e40af",
-  "#38bdf8",
-  "#4f46e5",
-  "#0ea5e9",
+  "#254f73",
+  "#3c9bbd",
+  "#c78a44",
+  "#3f7c71",
+  "#c77066",
+  "#5a7d95",
 ];
+
+const tickStyle = { fontSize: 10, fill: "#506b7c" };
+const tooltipStyle = {
+  border: 0,
+  borderRadius: 12,
+  fontSize: 12,
+  boxShadow: "0 5px 24px #173d5725",
+};
 
 export function ComparePage() {
   const navigate = useNavigate();
@@ -135,7 +143,11 @@ export function ComparePage() {
   }, [comparison, parameter]);
 
   return (
-    <div className="space-y-6">
+    <div className="page-stack">
+      <p className="page-subtitle">
+        Bandingkan hasil antar lokasi pada rentang waktu dan satuan yang sama.
+      </p>
+
       {/* Location selector pills + inline filters */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
@@ -146,16 +158,13 @@ export function ComparePage() {
               <button
                 key={loc._id}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => toggleLocation(loc._id)}
-                className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  selected
-                    ? "bg-blue-600 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
+                className="loc-pill"
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: selected ? "#ffffff" : color }}
+                  style={{ backgroundColor: selected ? "#a0d4df" : color }}
                 />
                 {loc.name}
               </button>
@@ -163,47 +172,54 @@ export function ComparePage() {
           })}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <Select
-            aria-label="Parameter"
-            value={parameter}
-            onChange={(e) => setParameter(e.target.value as ParamKey)}
-          >
-            <option value="ph">Parameter: pH</option>
-            <option value="tds">Parameter: TDS (ppm)</option>
-            <option value="temperature">Parameter: Suhu (°C)</option>
-          </Select>
+        <div className="page-toolbar">
+          <div className="pill-switch" role="group" aria-label="Pilih parameter">
+            {(["ph", "tds", "temperature"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={parameter === key}
+                onClick={() => setParameter(key)}
+              >
+                {key === "ph" ? "pH" : key === "tds" ? "TDS" : "Suhu"}
+              </button>
+            ))}
+          </div>
 
-          <Select
-            aria-label="Sumber data"
-            value={dataSource}
-            onChange={(e) =>
-              setDataSource(e.target.value as "all" | "physical" | "simulated")
-            }
-          >
-            <option value="all">Semua data</option>
-            <option value="physical">Fisik</option>
-            <option value="simulated">Simulasi</option>
-          </Select>
+          <div className="filter-bar flex-1 grid-cols-1 sm:max-w-lg sm:grid-cols-3">
+            <Select
+              aria-label="Sumber data"
+              value={dataSource}
+              onChange={(e) =>
+                setDataSource(
+                  e.target.value as "all" | "physical" | "simulated",
+                )
+              }
+            >
+              <option value="all">Semua data</option>
+              <option value="physical">Fisik</option>
+              <option value="simulated">Simulasi</option>
+            </Select>
 
-          <Input
-            aria-label="Dari tanggal"
-            type="date"
-            value={startDateStr}
-            onChange={(e) => setStartDateStr(e.target.value)}
-          />
+            <Input
+              aria-label="Dari tanggal"
+              type="date"
+              value={startDateStr}
+              onChange={(e) => setStartDateStr(e.target.value)}
+            />
 
-          <Input
-            aria-label="Sampai tanggal"
-            type="date"
-            value={endDateStr}
-            onChange={(e) => setEndDateStr(e.target.value)}
-          />
+            <Input
+              aria-label="Sampai tanggal"
+              type="date"
+              value={endDateStr}
+              onChange={(e) => setEndDateStr(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 
       {selectedIds.length < 2 && (
-        <p className="text-xs text-amber-700">
+        <p className="page-notice page-notice-warn">
           Pilih minimal 2 lokasi untuk membandingkan hasil antar titik.
         </p>
       )}
@@ -211,13 +227,12 @@ export function ComparePage() {
       {/* Unified location comparison summary strip */}
       {comparison && comparison.length > 0 && (
         <div
-          className="grid grid-cols-1 divide-y divide-slate-100 rounded-2xl border border-slate-200/75 bg-white sm:divide-x sm:divide-y-0"
-          style={{
-            gridTemplateColumns:
-              comparison.length <= 3
-                ? `repeat(${comparison.length}, minmax(0, 1fr))`
-                : undefined,
-          }}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          style={
+            comparison.length === 2
+              ? { gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }
+              : undefined
+          }
         >
           {comparison.map((loc, idx) => {
             const color = LOCATION_COLORS[idx % LOCATION_COLORS.length];
@@ -226,37 +241,39 @@ export function ComparePage() {
               .filter((v): v is number => v !== null);
             const latestVal =
               validVals.length > 0 ? validVals[validVals.length - 1] : null;
-            const minVal = validVals.length > 0 ? Math.min(...validVals) : null;
-            const maxVal = validVals.length > 0 ? Math.max(...validVals) : null;
+            const minVal =
+              validVals.length > 0 ? Math.min(...validVals) : null;
+            const maxVal =
+              validVals.length > 0 ? Math.max(...validVals) : null;
 
             return (
-              <div key={loc.locationId} className="p-5">
+              <div key={loc.locationId} className="page-panel">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                  <span className="inline-flex items-center gap-2 text-xs font-extrabold text-[#17394c]">
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="metric-dot"
                       style={{ backgroundColor: color }}
                     />
                     {loc.locationName}
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="rounded-full bg-[#eaf2f4] px-2 py-0.5 text-[10px] font-bold text-[#3d5d6e]">
                     {loc.sessionCount} sesi
                   </span>
                 </div>
 
                 {loc.sessionCount === 0 || validVals.length === 0 ? (
-                  <p className="mt-2.5 text-xs text-amber-700">
+                  <p className="mt-3 text-xs font-semibold text-[#6d4e24]">
                     Data kosong pada periode ini
                   </p>
                 ) : (
                   <>
-                    <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+                    <p className="mt-2.5 font-mono text-2xl font-bold text-[#17394c] tabular-nums">
                       {formatNumber(latestVal, meta.digits)}
-                      <span className="ml-1 text-xs font-normal text-slate-400">
+                      <span className="ml-1.5 text-xs font-medium text-[#526b79]">
                         {meta.unit}
                       </span>
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-slate-400">
+                    <p className="mt-1 font-mono text-[11px] text-[#526b79]">
                       Rentang {formatNumber(minVal, meta.digits)} –{" "}
                       {formatNumber(maxVal, meta.digits)} {meta.unit}
                     </p>
@@ -270,48 +287,54 @@ export function ComparePage() {
 
       {/* Comparison chart */}
       {comparison && comparison.length > 0 && (
-        <div className="rounded-2xl border border-slate-200/75 bg-white p-5 space-y-4">
-          <div className="flex items-baseline justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Tren {meta.label}{" "}
-              <span className="font-normal text-slate-400">({meta.unit})</span>
-            </h3>
+        <div className="page-panel space-y-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold tracking-tight text-[#17394c]">
+                Tren {meta.label}{" "}
+                <span className="font-semibold text-[#526b79]">
+                  ({meta.unit})
+                </span>
+              </h3>
+              <p className="text-xs text-[#526b79]">
+                Nilai akhir valid tiap sesi selesai
+              </p>
+            </div>
           </div>
 
           {chartRows.length === 0 ? (
-            <div className="flex h-60 items-center justify-center text-sm text-slate-400">
-              Belum ada sesi selesai untuk periode ini.
+            <div className="h-60">
+              <div className="empty-plot">
+                <span>Belum ada sesi selesai untuk periode ini</span>
+              </div>
             </div>
           ) : (
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <LineChart
                   data={chartRows}
                   margin={{ top: 8, right: 16, left: -12, bottom: 4 }}
+                  accessibilityLayer
                 >
                   <CartesianGrid
-                    strokeDasharray="3 3"
+                    strokeDasharray="2 4"
                     vertical={false}
-                    stroke="#f1f5f9"
+                    stroke="#e6edef"
                   />
                   <XAxis
                     dataKey="timeLabel"
-                    tick={{ fontSize: 11, fill: "#94a3b8" }}
+                    tick={tickStyle}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: "#94a3b8" }}
+                    tick={tickStyle}
                     axisLine={false}
                     tickLine={false}
                     domain={parameter === "ph" ? [0, 14] : ["auto", "auto"]}
                   />
                   <Tooltip
-                    contentStyle={{
-                      borderRadius: "0.75rem",
-                      borderColor: "#e2e8f0",
-                      fontSize: "12px",
-                    }}
+                    contentStyle={tooltipStyle}
                     formatter={(val, name) => {
                       const locName =
                         comparison.find((c) => c.locationId === name)
@@ -326,6 +349,7 @@ export function ComparePage() {
                     }}
                   />
                   <Legend
+                    wrapperStyle={{ fontSize: 12, color: "#526b79" }}
                     formatter={(val) =>
                       comparison.find((c) => c.locationId === val)
                         ?.locationName ?? String(val)
@@ -341,8 +365,8 @@ export function ComparePage() {
                         dataKey={loc.locationId}
                         name={loc.locationId}
                         stroke={color}
-                        strokeWidth={2.2}
-                        dot={{ r: 4, fill: color }}
+                        strokeWidth={2.4}
+                        dot={{ r: 3.8, fill: color, stroke: "#fff", strokeWidth: 1.2 }}
                         connectNulls
                         isAnimationActive={false}
                       />
@@ -357,53 +381,53 @@ export function ComparePage() {
 
       {/* Comparison table */}
       {comparison && flatSessions.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/75 bg-white">
-          <div className="overflow-x-auto" tabIndex={0}>
-            <table className="w-full min-w-[660px] border-collapse text-left text-xs">
+        <div className="page-panel-flush">
+          <div className="aqua-table-wrap" tabIndex={0}>
+            <table className="aqua-table min-w-[660px]">
               <thead>
-                <tr className="border-b border-slate-100 text-slate-500">
-                  <th className="px-5 py-3 font-medium">Lokasi</th>
-                  <th className="px-4 py-3 font-medium">Sesi</th>
-                  <th className="px-4 py-3 font-medium">Waktu</th>
-                  <th className="px-4 py-3 font-medium">Perangkat</th>
-                  <th className="px-4 py-3 text-right font-medium">
+                <tr>
+                  <th scope="col">Lokasi</th>
+                  <th scope="col">Sesi</th>
+                  <th scope="col">Waktu</th>
+                  <th scope="col">Perangkat</th>
+                  <th scope="col" className="text-right">
                     Akhir ({meta.unit})
                   </th>
-                  <th className="px-5 py-3 text-right font-medium">
-                    Min–Maks
+                  <th scope="col" className="text-right">
+                    Min–maks
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {[...flatSessions].reverse().map((row) => (
                   <tr
                     key={row.sessionId}
                     onClick={() => navigate(`/history/${row.sessionId}`)}
-                    className="cursor-pointer transition-colors hover:bg-blue-50/40"
+                    className="is-clickable"
                   >
-                    <td className="px-5 py-3 font-medium text-slate-900">
+                    <td className="font-extrabold text-[#17394c]">
                       {row.locationName}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-slate-700">
+                        <span className="font-mono text-xs font-semibold text-[#17394c]">
                           {row.sessionCode}
                         </span>
                         <SimulationBadge isSimulated={row.isSimulated} />
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-500 tabular-nums">
+                    <td className="font-mono text-xs text-[#526b79] tabular-nums">
                       {formatWibDateTime(row.startedAt)}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-500">
+                    <td className="font-mono text-xs text-[#526b79]">
                       {row.deviceCode}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                    <td className="text-right font-mono font-bold text-[#17394c] tabular-nums">
                       {row.finalValue !== null
-                        ? `${formatNumber(row.finalValue, meta.digits)}`
+                        ? formatNumber(row.finalValue, meta.digits)
                         : "—"}
                     </td>
-                    <td className="px-5 py-3 text-right font-mono text-slate-500 tabular-nums">
+                    <td className="text-right font-mono text-xs text-[#526b79] tabular-nums">
                       {row.min !== null
                         ? `${formatNumber(row.min, meta.digits)} – ${formatNumber(row.max, meta.digits)}`
                         : "—"}

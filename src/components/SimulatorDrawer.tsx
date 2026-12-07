@@ -2,13 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import {
-  FlaskConical,
-  Radio,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { FlaskConical, Radio, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
+import vials from "@/assets/sample-vials.webp";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import {
@@ -316,47 +312,52 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-xl">
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-        <div className="flex items-center gap-2">
-          <FlaskConical className="h-4 w-4 text-blue-600" />
-          <h2 className="text-sm font-semibold text-slate-900">
-            Simulator ESP32
-          </h2>
+    <aside className="sim-drawer" aria-label="Simulator perangkat ESP32">
+      <div className="sim-drawer-head">
+        <div className="flex items-center gap-2.5">
+          <FlaskConical className="h-4 w-4 text-[#a0d4df]" aria-hidden="true" />
+          <div>
+            <h2 className="text-sm font-extrabold tracking-tight">
+              Simulator ESP32
+            </h2>
+            <p className="text-[11px] text-[#c4dfe6]">
+              Perangkat virtual internal
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Tutup simulator"
-          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          className="grid h-8 w-8 place-items-center rounded-full text-[#d4e9ee] transition-colors hover:bg-white/12 cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs">
+      <div className="sim-drawer-body">
         {!simDevices || simDevices.length === 0 ? (
-          <div className="py-10 text-center space-y-3">
-            <FlaskConical className="mx-auto h-7 w-7 text-blue-500" />
-            <p className="text-sm font-medium text-slate-800">
-              Belum ada perangkat simulasi
-            </p>
-            <p className="text-xs text-slate-500">
-              Buat perangkat virtual dan 3 lokasi contoh untuk mencoba platform.
+          <div className="sim-card page-empty">
+            <img src={vials} alt="" />
+            <strong>Belum ada perangkat simulasi</strong>
+            <p>
+              Buat perangkat virtual dan 3 lokasi contoh untuk mencoba alur
+              platform tanpa hardware.
             </p>
             <Button
+              size="sm"
               onClick={handleSeedDemo}
               disabled={busyAction === "seed"}
               className="mt-2"
             >
-              <Sparkles className="h-4 w-4" />
-              Siapkan Data Awal
+              <Sparkles className="h-3.5 w-3.5" />
+              {busyAction === "seed" ? "Menyiapkan…" : "Siapkan Data Awal"}
             </Button>
           </div>
         ) : (
           <>
-            {/* Device header */}
-            <div className="space-y-3">
+            {/* Active simulated device summary */}
+            <div className="sim-card">
               {simDevices.length > 1 && (
                 <Select
                   aria-label="Pilih perangkat simulasi"
@@ -372,12 +373,12 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
               )}
 
               {currentSim && (
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-sm font-semibold text-slate-900">
+                    <p className="font-mono text-sm font-semibold text-[#17394c]">
                       {currentSim.device.deviceCode}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[#526b79]">
                       {formatRelativeTime(currentSim.device.lastSeenAt)}
                     </p>
                   </div>
@@ -386,12 +387,12 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
               )}
 
               {currentSim?.activeSession && (
-                <div className="flex items-center justify-between text-xs">
-                  <div>
-                    <p className="font-mono font-medium text-slate-800">
+                <div className="flex items-center justify-between gap-2 border-t border-dashed border-[#d7e2e7] pt-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-[11px] font-semibold text-[#17394c]">
                       {currentSim.activeSession.sessionCode}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="truncate text-[11px] text-[#526b79]">
                       {currentSim.activeSession.locationSnapshot.name} · Seq #
                       {currentSim.lastSeq}
                     </p>
@@ -406,20 +407,22 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
 
             {/* Pending commands (manual ACK when auto-ack off) */}
             {currentSim && currentSim.pendingCommands.length > 0 && (
-              <div className="space-y-2 rounded-xl bg-amber-50/70 p-3">
-                <p className="font-medium text-amber-900">
+              <div className="rounded-2xl bg-[#f7ecd9] p-3.5 space-y-2.5">
+                <p className="text-xs font-extrabold text-[#674921]">
                   Menunggu ACK ({currentSim.pendingCommands.length})
                 </p>
                 {currentSim.pendingCommands.map((cmd) => (
                   <div
                     key={cmd._id}
-                    className="flex items-center justify-between gap-2 pt-1"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-white/85 px-3 py-2"
                   >
-                    <span className="font-mono font-medium text-slate-800">
-                      {cmd.action}
-                    </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-[#17394c]">
+                        {cmd.action}
+                      </span>
                       <CommandStatusBadge status={cmd.deliveryStatus} />
+                    </div>
+                    <div className="flex items-center gap-1">
                       <Button
                         size="sm"
                         className="h-7 px-2.5 text-[11px]"
@@ -437,7 +440,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 px-2 text-[11px] text-rose-600"
+                        className="h-7 px-2 text-[11px] text-[#7c3c33] hover:bg-[#fae4dc]"
                         disabled={busyAction === `ack-${cmd.commandId}`}
                         onClick={() =>
                           handleManualAck(
@@ -455,77 +458,72 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
               </div>
             )}
 
-            {/* Clean 2-tab switch */}
-            <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-0.5">
+            {/* Pill switcher matching dashboard */}
+            <div
+              className="pill-switch grid grid-cols-2"
+              role="group"
+              aria-label="Mode panel simulator"
+            >
               <button
                 type="button"
+                aria-pressed={tab === "auto"}
                 onClick={() => setTab("auto")}
-                className={`rounded-md py-1.5 font-medium transition-colors cursor-pointer ${
-                  tab === "auto"
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-slate-600"
-                }`}
               >
                 Otomasi
               </button>
               <button
                 type="button"
+                aria-pressed={tab === "tests"}
                 onClick={() => setTab("tests")}
-                className={`rounded-md py-1.5 font-medium transition-colors cursor-pointer ${
-                  tab === "tests"
-                    ? "bg-white text-blue-700 shadow-2xs"
-                    : "text-slate-600"
-                }`}
               >
                 Uji Skenario
               </button>
             </div>
 
             {currentSim && tab === "auto" && (
-              <div className="space-y-4">
+              <div className="sim-card">
                 <div className="space-y-3">
-                  <label className="flex cursor-pointer items-center justify-between">
-                    <span className="text-slate-700">Auto-Heartbeat (10 dtk)</span>
+                  <label className="flex cursor-pointer items-center justify-between font-semibold text-[#17394c]">
+                    <span>Auto-Heartbeat (10 dtk)</span>
                     <input
                       type="checkbox"
                       checked={autoHeartbeat}
                       onChange={(e) => setAutoHeartbeat(e.target.checked)}
-                      className="h-4 w-4 accent-blue-600"
+                      className="h-4 w-4 accent-[#284c60]"
                     />
                   </label>
-                  <label className="flex cursor-pointer items-center justify-between">
-                    <span className="text-slate-700">Auto-ACK Perintah</span>
+                  <label className="flex cursor-pointer items-center justify-between font-semibold text-[#17394c]">
+                    <span>Auto-ACK Perintah</span>
                     <input
                       type="checkbox"
                       checked={autoAck}
                       onChange={(e) => setAutoAck(e.target.checked)}
-                      className="h-4 w-4 accent-blue-600"
+                      className="h-4 w-4 accent-[#284c60]"
                     />
                   </label>
-                  <label className="flex cursor-pointer items-center justify-between">
-                    <span className="text-slate-700">Auto-Kirim Data Live</span>
+                  <label className="flex cursor-pointer items-center justify-between font-semibold text-[#17394c]">
+                    <span>Auto-Kirim Data Live</span>
                     <input
                       type="checkbox"
                       checked={autoTelemetry}
                       onChange={(e) => setAutoTelemetry(e.target.checked)}
-                      className="h-4 w-4 accent-blue-600"
+                      className="h-4 w-4 accent-[#284c60]"
                     />
                   </label>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                  <span className="text-slate-600">Interval paket</span>
-                  <div className="flex gap-1">
+                <div className="flex items-center justify-between border-t border-dashed border-[#d7e2e7] pt-3">
+                  <span className="font-semibold text-[#526b79]">
+                    Interval paket
+                  </span>
+                  <div className="pill-switch pill-switch-light">
                     {[2, 3, 5].map((sec) => (
                       <button
                         key={sec}
                         type="button"
+                        aria-pressed={intervalSec === sec}
                         onClick={() => setIntervalSec(sec)}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
-                          intervalSec === sec
-                            ? "bg-blue-600 text-white"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
+                        className="!px-2.5 !py-1 !text-[11px]"
                       >
                         {sec}d
                       </button>
@@ -533,8 +531,8 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-slate-100 pt-3">
-                  <p className="font-medium text-slate-700">Nilai Dasar Sensor</p>
+                <div className="space-y-2 border-t border-dashed border-[#d7e2e7] pt-3">
+                  <p className="font-bold text-[#17394c]">Nilai Dasar Sensor</p>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
                       <Label htmlFor="sim-ph">pH</Label>
@@ -575,53 +573,63 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
             )}
 
             {currentSim && tab === "tests" && (
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="sim-fault">Simulasi Sensor Lepas (AT-05)</Label>
-                  <Select
-                    id="sim-fault"
-                    value={faultSensor}
-                    onChange={(e) =>
-                      setFaultSensor(
-                        e.target.value as "none" | "ph" | "tds" | "temperature",
-                      )
-                    }
-                    className="h-8 text-xs"
-                  >
-                    <option value="none">Semua normal</option>
-                    <option value="ph">pH terlepas (fault)</option>
-                    <option value="tds">TDS terlepas (fault)</option>
-                    <option value="temperature">Suhu terlepas (fault)</option>
-                  </Select>
+              <>
+                <div className="sim-card">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="sim-fault">
+                      Simulasi Sensor Lepas (AT-05)
+                    </Label>
+                    <Select
+                      id="sim-fault"
+                      value={faultSensor}
+                      onChange={(e) =>
+                        setFaultSensor(
+                          e.target.value as
+                            | "none"
+                            | "ph"
+                            | "tds"
+                            | "temperature",
+                        )
+                      }
+                      className="h-8 text-xs"
+                    >
+                      <option value="none">Semua normal</option>
+                      <option value="ph">pH terlepas (fault)</option>
+                      <option value="tds">TDS terlepas (fault)</option>
+                      <option value="temperature">Suhu terlepas (fault)</option>
+                    </Select>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center justify-between font-semibold text-[#17394c]">
+                    <span>Nilai di luar rentang (AT-09)</span>
+                    <input
+                      type="checkbox"
+                      checked={outOfRangeMode}
+                      onChange={(e) => setOutOfRangeMode(e.target.checked)}
+                      className="h-4 w-4 accent-[#284c60]"
+                    />
+                  </label>
+
+                  <label className="flex cursor-pointer items-center justify-between font-semibold text-[#17394c]">
+                    <span>Jam ESP32 belum sinkron</span>
+                    <input
+                      type="checkbox"
+                      checked={useServerFallbackTime}
+                      onChange={(e) =>
+                        setUseServerFallbackTime(e.target.checked)
+                      }
+                      className="h-4 w-4 accent-[#284c60]"
+                    />
+                  </label>
                 </div>
 
-                <label className="flex cursor-pointer items-center justify-between">
-                  <span className="text-slate-700">Nilai di luar rentang (AT-09)</span>
-                  <input
-                    type="checkbox"
-                    checked={outOfRangeMode}
-                    onChange={(e) => setOutOfRangeMode(e.target.checked)}
-                    className="h-4 w-4 accent-blue-600"
-                  />
-                </label>
-
-                <label className="flex cursor-pointer items-center justify-between">
-                  <span className="text-slate-700">Jam ESP32 belum sinkron</span>
-                  <input
-                    type="checkbox"
-                    checked={useServerFallbackTime}
-                    onChange={(e) => setUseServerFallbackTime(e.target.checked)}
-                    className="h-4 w-4 accent-blue-600"
-                  />
-                </label>
-
-                <div className="space-y-2 border-t border-slate-100 pt-3">
-                  <p className="font-medium text-slate-700">Aksi Uji Langsung</p>
+                <div className="sim-card">
+                  <p className="font-bold text-[#17394c]">Aksi Uji Langsung</p>
                   <div className="flex flex-col gap-1.5">
                     <Button
                       size="sm"
                       variant="outline"
-                      className="justify-start"
+                      className="justify-start rounded-xl"
                       disabled={busyAction !== null}
                       onClick={() => handleManualTelemetry()}
                     >
@@ -630,7 +638,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="justify-start"
+                      className="justify-start rounded-xl"
                       disabled={busyAction !== null}
                       onClick={handleDuplicateTest}
                     >
@@ -639,7 +647,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="justify-start"
+                      className="justify-start rounded-xl"
                       disabled={busyAction !== null}
                       onClick={() => handleManualTelemetry("S-SALAH-9999")}
                     >
@@ -648,7 +656,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="justify-start"
+                      className="justify-start rounded-xl"
                       disabled={busyAction !== null}
                       onClick={async () => {
                         setBusyAction("hb");
@@ -671,7 +679,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="justify-start text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      className="justify-start rounded-xl border-[#ebd0c7] text-[#7c3c33] hover:bg-[#fae4dc]"
                       disabled={busyAction !== null}
                       onClick={async () => {
                         setBusyAction("disc");
@@ -693,7 +701,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="justify-start"
+                      className="justify-start rounded-xl"
                       disabled={
                         busyAction !== null || !currentSim.activeSession
                       }
@@ -719,18 +727,19 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                     </Button>
                   </div>
                 </div>
-              </div>
+              </>
             )}
           </>
         )}
       </div>
 
-      <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-3 text-[11px] text-slate-400">
+      <div className="sim-drawer-foot">
         <Radio
-          className={`h-3.5 w-3.5 ${autoHeartbeat ? "text-blue-500" : "text-slate-300"}`}
+          className={`h-3.5 w-3.5 ${autoHeartbeat ? "text-[#3c9bbd]" : "text-[#9cb1bc]"}`}
+          aria-hidden="true"
         />
         Semua data simulator otomatis berlabel Simulasi
       </div>
-    </div>
+    </aside>
   );
 }

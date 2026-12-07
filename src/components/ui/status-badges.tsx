@@ -12,21 +12,31 @@ import { Badge } from "./badge";
 export function OnlineBadge({ online }: { online: boolean }) {
   return online ? (
     <Badge variant="success">
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      <span className="h-1.5 w-1.5 rounded-full bg-[#2f7264]" />
       Online
     </Badge>
   ) : (
     <Badge variant="danger">
-      <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+      <span className="h-1.5 w-1.5 rounded-full bg-[#c77066]" />
       Offline
     </Badge>
   );
 }
 
-export function SimulationBadge({ isSimulated }: { isSimulated: boolean }) {
+export function SimulationBadge({
+  isSimulated,
+  className,
+}: {
+  isSimulated: boolean;
+  className?: string;
+}) {
   if (!isSimulated) return null;
   return (
-    <Badge variant="simulation" title="Data berasal dari perangkat simulasi">
+    <Badge
+      variant="simulation"
+      className={className}
+      title="Data berasal dari perangkat simulasi"
+    >
       <FlaskConical className="h-3 w-3" />
       Simulasi
     </Badge>
@@ -126,36 +136,54 @@ export function QualityBadge({ quality }: { quality: string }) {
 export function SensorHealthBadge({ health }: { health: string }) {
   if (health === "ok") {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#285148]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#2f7264]" />
         Normal
       </span>
     );
   }
   if (health === "fault") {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-700">
-        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#7c3c33]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#c77066]" />
         Gangguan
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-      <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6b8492]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[#b7cdd5]" />
       Belum dicek
     </span>
   );
 }
 
-export function RoleBadge({ role }: { role: string }) {
+export function RoleBadge({
+  role,
+  className,
+}: {
+  role: string;
+  className?: string;
+}) {
   if (role === "admin") {
-    return <Badge variant="default">Admin</Badge>;
+    return (
+      <Badge variant="default" className={className}>
+        Admin
+      </Badge>
+    );
   }
   if (role === "operator") {
-    return <Badge variant="info">Operator</Badge>;
+    return (
+      <Badge variant="info" className={className}>
+        Operator
+      </Badge>
+    );
   }
-  return <Badge variant="neutral">Peninjau</Badge>;
+  return (
+    <Badge variant="neutral" className={className}>
+      Peninjau
+    </Badge>
+  );
 }
 
 export function CommandStatusBadge({ status }: { status: string }) {

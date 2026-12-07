@@ -1,7 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useConvexAuth } from "convex/react";
 import { Toaster } from "sonner";
-import { Droplets, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Brand } from "@/components/Brand";
 import { Layout } from "@/components/Layout";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
@@ -18,13 +19,17 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f8fafc] text-slate-600">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
-          <Droplets className="h-5 w-5" />
-        </div>
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-          Memuat AquaTrace...
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas text-navy">
+        <Brand />
+        <div
+          role="status"
+          className="flex items-center gap-2 text-sm font-medium text-slate-600"
+        >
+          <Loader2
+            aria-hidden="true"
+            className="size-4 motion-safe:animate-spin"
+          />
+          Memuat AquaTrace…
         </div>
       </div>
     );

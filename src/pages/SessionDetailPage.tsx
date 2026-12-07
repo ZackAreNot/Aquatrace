@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
 import { AlertTriangle, ArrowLeft, Download } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import {
@@ -48,14 +48,17 @@ export function SessionDetailPage() {
   ]);
 
   if (detail === undefined) {
-    return <div className="h-48 animate-pulse rounded-2xl bg-white" />;
+    return <div className="page-panel h-48 animate-pulse" />;
   }
 
   if (detail === null) {
     return (
-      <div className="rounded-2xl border border-slate-200/75 bg-white p-10 text-center text-sm text-slate-500">
+      <div className="page-panel p-10 text-center text-sm text-[#526b79]">
         Sesi tidak ditemukan.{" "}
-        <Link to="/history" className="text-blue-600 hover:underline">
+        <Link
+          to="/history"
+          className="font-bold text-[#226381] hover:underline"
+        >
           Kembali ke riwayat
         </Link>
       </div>
@@ -97,19 +100,18 @@ export function SessionDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Clean Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="page-stack">
+      <div className="page-toolbar items-start">
         <div className="space-y-1.5">
           <Link
             to="/history"
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#226381] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Riwayat
+            Kembali ke riwayat
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-mono text-lg font-semibold text-slate-900">
+            <h2 className="font-mono text-lg font-bold text-[#17394c]">
               {session.sessionCode}
             </h2>
             <SessionStatusBadge
@@ -118,9 +120,11 @@ export function SessionDetailPage() {
             />
             <SimulationBadge isSimulated={session.isSimulated} />
           </div>
-          <p className="text-xs text-slate-500">
-            {session.locationSnapshot.name} (
-            {session.locationSnapshot.latitude.toFixed(5)},{" "}
+          <p className="text-xs text-[#526b79]">
+            <strong className="text-[#17394c]">
+              {session.locationSnapshot.name}
+            </strong>{" "}
+            ({session.locationSnapshot.latitude.toFixed(5)},{" "}
             {session.locationSnapshot.longitude.toFixed(5)}) ·{" "}
             <span className="font-mono">{session.deviceCode}</span> ·{" "}
             {session.operatorName} · {formatWibDateTime(session.startedAt)}
@@ -128,22 +132,18 @@ export function SessionDetailPage() {
           </p>
         </div>
 
-        <Button size="sm" variant="outline" onClick={handleExportCsv}>
+        <Button size="sm" onClick={handleExportCsv}>
           <Download className="h-3.5 w-3.5" />
           Unduh CSV
         </Button>
       </div>
 
-      {/* Out of monitoring range alert */}
       {liveSummary.outOfRangeAlerts.length > 0 && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-          <span className="font-medium">Di luar rentang pemantauan:</span>
+        <div role="alert" className="page-notice page-notice-warn">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[#c78a44]" />
+          <span>Di luar rentang pemantauan:</span>
           {liveSummary.outOfRangeAlerts.map((a) => (
-            <span key={a.parameter} className="font-mono">
+            <span key={a.parameter} className="font-mono text-xs">
               {formatMonitoringRangeLabel(a)} (akhir{" "}
               {a.parameter === "tds"
                 ? `${a.value.toFixed(0)} ppm`
@@ -156,72 +156,76 @@ export function SessionDetailPage() {
         </div>
       )}
 
-      {/* Unified summary bar */}
-      <div className="rounded-2xl border border-slate-200/75 bg-white">
-        {!liveSummary.hasValidData ? (
-          <div className="p-8 text-center text-sm text-slate-400">
-            Hasil tidak tersedia ({liveSummary.totalReadings} paket, 0 valid).
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {[
-              {
-                label: "pH Air",
-                unit: "pH",
-                digits: 2,
-                data: liveSummary.ph,
-              },
-              {
-                label: "TDS",
-                unit: "ppm",
-                digits: 0,
-                data: liveSummary.tds,
-              },
-              {
-                label: "Suhu Air",
-                unit: "°C",
-                digits: 1,
-                data: liveSummary.temperature,
-              },
-            ].map((item) => (
-              <div key={item.label} className="p-5">
-                <p className="text-xs text-slate-500">{item.label}</p>
-                <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                  {formatNumber(item.data.finalValue, item.digits)}
-                  <span className="ml-1 text-xs font-normal text-slate-400">
-                    {item.unit}
-                  </span>
-                </p>
-                <p className="mt-1.5 font-mono text-[11px] text-slate-400">
-                  {formatNumber(item.data.min, item.digits)} –{" "}
-                  {formatNumber(item.data.max, item.digits)} ·{" "}
-                  {item.data.validCount} valid
-                  {item.data.finalAt
-                    ? ` · ${formatWibTime(item.data.finalAt)}`
-                    : ""}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {!liveSummary.hasValidData ? (
+        <div className="page-panel p-8 text-center text-sm text-[#526b79]">
+          Hasil tidak tersedia ({liveSummary.totalReadings} paket, 0 valid).
+        </div>
+      ) : (
+        <div className="metric-strip">
+          {[
+            {
+              label: "pH Air",
+              unit: "pH",
+              digits: 2,
+              dot: "#254f73",
+              data: liveSummary.ph,
+            },
+            {
+              label: "TDS",
+              unit: "ppm",
+              digits: 0,
+              dot: "#3c9bbd",
+              data: liveSummary.tds,
+            },
+            {
+              label: "Suhu Air",
+              unit: "°C",
+              digits: 1,
+              dot: "#c78a44",
+              data: liveSummary.temperature,
+            },
+          ].map((item) => (
+            <div key={item.label} className="metric-cell">
+              <p className="inline-flex items-center gap-2 text-xs font-bold text-[#526b79]">
+                <span
+                  className="metric-dot"
+                  style={{ backgroundColor: item.dot }}
+                />
+                {item.label}
+              </p>
+              <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#17394c] tabular-nums">
+                {formatNumber(item.data.finalValue, item.digits)}
+                <span className="ml-1.5 text-xs font-medium text-[#526b79]">
+                  {item.unit}
+                </span>
+              </p>
+              <p className="mt-1.5 font-mono text-[11px] text-[#526b79]">
+                {formatNumber(item.data.min, item.digits)} –{" "}
+                {formatNumber(item.data.max, item.digits)} ·{" "}
+                {item.data.validCount} valid
+                {item.data.finalAt
+                  ? ` · ${formatWibTime(item.data.finalAt)}`
+                  : ""}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
 
-      {/* Charts / Table */}
       <ParameterCharts
         readings={readings}
         monitoringRanges={session.monitoringRangeSnapshot}
       />
 
-      {/* Notes & Command History */}
-      <div className="rounded-2xl border border-slate-200/75 bg-white p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-900">
-            Catatan Operator
+      <div className="page-panel space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-extrabold text-[#17394c]">
+            Catatan operator
           </h3>
           <button
             type="button"
             onClick={() => setShowLogs((v) => !v)}
-            className="text-xs font-medium text-blue-600 hover:underline cursor-pointer"
+            className="text-xs font-bold text-[#226381] hover:underline cursor-pointer"
           >
             {showLogs
               ? "Sembunyikan log"
@@ -237,13 +241,13 @@ export function SessionDetailPage() {
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#3d5a6a]">
             <input
               type="checkbox"
               checked={isStabilized}
               onChange={(e) => setIsStabilized(e.target.checked)}
               disabled={!user?.canOperate}
-              className="h-4 w-4 accent-blue-600"
+              className="h-4 w-4 accent-[#284c60]"
             />
             Pembacaan dinyatakan stabil
           </label>
@@ -254,26 +258,26 @@ export function SessionDetailPage() {
               onClick={handleSaveNotes}
               disabled={savingNotes}
             >
-              {savingNotes ? "Menyimpan..." : "Simpan"}
+              {savingNotes ? "Menyimpan…" : "Simpan catatan"}
             </Button>
           )}
         </div>
 
         {showLogs && (
-          <div className="divide-y divide-slate-100 border-t border-slate-100 pt-3 text-xs">
+          <div className="dashed-list border-t border-dashed border-[#d7e2e7] pt-3 text-xs">
             {commands.length === 0 ? (
-              <p className="py-2 text-slate-400">Tidak ada perintah.</p>
+              <p className="py-2 text-[#526b79]">Tidak ada perintah.</p>
             ) : (
               commands.map((cmd) => (
                 <div
                   key={cmd._id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-medium text-slate-800">
+                    <span className="font-mono font-semibold text-[#17394c]">
                       {cmd.action}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-[#526b79]">
                       {formatWibDateTime(cmd.createdAt)}
                     </span>
                   </div>

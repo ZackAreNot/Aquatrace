@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
+import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { toast } from "sonner";
 import { Select } from "@/components/ui/input";
 import { RoleBadge } from "@/components/ui/status-badges";
 import { extractErrorMessage, formatWibDate } from "@/lib/utils";
@@ -16,7 +16,7 @@ export function UsersPage() {
 
   if (currentUser && !currentUser.isAdmin) {
     return (
-      <div className="rounded-2xl border border-slate-200/75 bg-white p-10 text-center text-sm text-slate-500">
+      <div className="page-panel p-10 text-center text-sm text-[#526b79]">
         Halaman ini hanya dapat diakses oleh Admin.
       </div>
     );
@@ -35,65 +35,83 @@ export function UsersPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <p className="text-xs text-slate-500">
+    <div className="page-stack">
+      <p className="page-subtitle">
         Atur hak akses akun antara Admin, Operator, dan Peninjau (AT-01).
       </p>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/75 bg-white">
+      <div className="page-panel-flush">
         {users === undefined ? (
-          <div className="h-32 animate-pulse bg-slate-50" />
+          <div className="h-36 animate-pulse bg-[#f4f8f9]" />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[580px] border-collapse text-left text-xs">
+          <div className="aqua-table-wrap">
+            <table className="aqua-table min-w-[580px]">
               <thead>
-                <tr className="border-b border-slate-100 text-slate-500">
-                  <th className="px-5 py-3 font-medium">Nama</th>
-                  <th className="px-4 py-3 font-medium">Email / Username</th>
-                  <th className="px-4 py-3 font-medium">Terdaftar</th>
-                  <th className="px-4 py-3 font-medium">Peran</th>
-                  <th className="px-5 py-3 font-medium">Ubah</th>
+                <tr>
+                  <th scope="col">Pengguna</th>
+                  <th scope="col">Email / username</th>
+                  <th scope="col">Terdaftar</th>
+                  <th scope="col">Peran</th>
+                  <th scope="col">Ubah peran</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u._id} className="hover:bg-blue-50/30">
-                    <td className="px-5 py-3.5 font-medium text-slate-900">
-                      {u.displayName}
-                      {u._id === currentUser?._id && (
-                        <span className="ml-1.5 text-[11px] text-blue-600">
-                          (Anda)
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-slate-500">
-                      {u.username}
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-400">
-                      {formatWibDate(u.createdAt)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <RoleBadge role={u.role} />
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <Select
-                        aria-label={`Ubah peran ${u.displayName}`}
-                        value={u.role}
-                        onChange={(e) =>
-                          handleRoleChange(
-                            u._id,
-                            e.target.value as "admin" | "operator" | "reviewer",
-                          )
-                        }
-                        className="h-8 max-w-[140px] text-xs"
-                      >
-                        <option value="admin">Admin</option>
-                        <option value="operator">Operator</option>
-                        <option value="reviewer">Peninjau</option>
-                      </Select>
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {users.map((u) => {
+                  const initials = u.displayName
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => Array.from(w)[0])
+                    .join("");
+                  return (
+                    <tr key={u._id}>
+                      <td>
+                        <div className="flex items-center gap-2.5">
+                          <span aria-hidden="true" className="operator-avatar">
+                            {initials}
+                          </span>
+                          <span className="font-bold text-[#17394c]">
+                            {u.displayName}
+                            {u._id === currentUser?._id && (
+                              <span className="ml-1.5 text-[11px] font-semibold text-[#226381]">
+                                (Anda)
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="font-mono text-xs text-[#526b79]">
+                        {u.username}
+                      </td>
+                      <td className="text-xs text-[#526b79]">
+                        {formatWibDate(u.createdAt)}
+                      </td>
+                      <td>
+                        <RoleBadge role={u.role} />
+                      </td>
+                      <td>
+                        <Select
+                          aria-label={`Ubah peran ${u.displayName}`}
+                          value={u.role}
+                          onChange={(e) =>
+                            handleRoleChange(
+                              u._id,
+                              e.target.value as
+                                | "admin"
+                                | "operator"
+                                | "reviewer",
+                            )
+                          }
+                          className="h-8 max-w-[144px] text-xs"
+                        >
+                          <option value="admin">Admin</option>
+                          <option value="operator">Operator</option>
+                          <option value="reviewer">Peninjau</option>
+                        </Select>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
