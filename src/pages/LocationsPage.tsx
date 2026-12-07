@@ -364,25 +364,33 @@ export function LocationsPage() {
                     }}
                   />
                   {showLabels && (
-                    <TileLayer
-                      key="carto-dark-labels"
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-                      url="https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png"
-                      subdomains="abcd"
-                      maxNativeZoom={19}
-                      maxZoom={21}
-                      pane="shadowPane"
-                    />
+                    <>
+                      <TileLayer
+                        key="esri-transport-labels"
+                        attribution="Labels &copy; Esri"
+                        url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"
+                        maxNativeZoom={19}
+                        maxZoom={21}
+                        pane="shadowPane"
+                      />
+                      <TileLayer
+                        key="esri-place-labels"
+                        attribution="Labels &copy; Esri"
+                        url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+                        maxNativeZoom={19}
+                        maxZoom={21}
+                        pane="shadowPane"
+                      />
+                    </>
                   )}
                 </>
               )}
 
               {basemap === "clean" && (
                 <TileLayer
-                  key="carto-voyager"
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-                  url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-                  subdomains="abcd"
+                  key="esri-world-topo"
+                  attribution="Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, Intermap, USGS, METI/NASA, and the GIS User Community"
+                  url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
                   maxNativeZoom={19}
                   maxZoom={21}
                   eventHandlers={{
