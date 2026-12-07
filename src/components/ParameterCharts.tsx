@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -49,6 +49,14 @@ interface ChartPoint {
   isGap?: boolean;
 }
 
+const tickStyle = { fontSize: 10, fill: "#506b7c" };
+const tooltipStyle = {
+  border: 0,
+  borderRadius: 12,
+  fontSize: 12,
+  boxShadow: "0 5px 24px #173d5725",
+};
+
 function buildChartSeries(readings: ReadingItem[]): ChartPoint[] {
   const points: ChartPoint[] = [];
   const GAP_THRESHOLD_MS = 25_000;
@@ -88,6 +96,7 @@ function SingleParamChart({
   unit,
   dataKey,
   color,
+  fill,
   data,
   minRef,
   maxRef,
@@ -97,6 +106,7 @@ function SingleParamChart({
   unit: string;
   dataKey: "ph" | "tds" | "temperature";
   color: string;
+  fill: string;
   data: ChartPoint[];
   minRef?: number;
   maxRef?: number;
@@ -105,55 +115,54 @@ function SingleParamChart({
   const validPoints = data.filter((d) => d[dataKey] !== null);
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200/75 bg-white p-5">
+    <div className="page-panel flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-900">
+        <h4 className="text-sm font-extrabold tracking-tight text-[#17394c]">
           {title}{" "}
-          <span className="font-normal text-slate-400">({unit})</span>
+          <span className="font-semibold text-[#526b79]">({unit})</span>
         </h4>
         {(minRef !== undefined || maxRef !== undefined) && (
-          <span className="font-mono text-[11px] text-slate-400">
+          <span className="rounded-full bg-[#eaf2f4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#3d5d6e]">
             {minRef ?? "—"}–{maxRef ?? "—"}
           </span>
         )}
       </div>
 
       {validPoints.length === 0 ? (
-        <div className="flex h-44 items-center justify-center text-xs text-slate-400">
-          Belum ada data valid
+        <div className="h-44">
+          <div className="empty-plot">
+            <span>Belum ada data valid</span>
+          </div>
         </div>
       ) : (
-        <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
+        <div className="h-48 w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <AreaChart
               data={data}
-              margin={{ top: 6, right: 8, left: -16, bottom: 2 }}
+              margin={{ top: 8, right: 8, left: -14, bottom: 2 }}
+              accessibilityLayer
             >
               <CartesianGrid
-                strokeDasharray="3 3"
+                strokeDasharray="2 4"
                 vertical={false}
-                stroke="#f1f5f9"
+                stroke="#e6edef"
               />
               <XAxis
                 dataKey="timeLabel"
-                tick={{ fontSize: 11, fill: "#94a3b8" }}
+                tick={tickStyle}
                 axisLine={false}
                 tickLine={false}
                 minTickGap={24}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: "#94a3b8" }}
+                tick={tickStyle}
                 axisLine={false}
                 tickLine={false}
                 domain={domain ?? ["auto", "auto"]}
+                tickCount={4}
               />
               <Tooltip
-                contentStyle={{
-                  borderRadius: "0.75rem",
-                  borderColor: "#e2e8f0",
-                  boxShadow: "0 8px 20px -6px rgb(15 23 42 / 0.1)",
-                  fontSize: "12px",
-                }}
+                contentStyle={tooltipStyle}
                 formatter={(value) => {
                   if (value === null || value === undefined) {
                     return ["Tidak tersedia", title];
@@ -169,28 +178,30 @@ function SingleParamChart({
               {minRef !== undefined && (
                 <ReferenceLine
                   y={minRef}
-                  stroke="#94a3b8"
+                  stroke="#90a8b4"
                   strokeDasharray="4 4"
                 />
               )}
               {maxRef !== undefined && (
                 <ReferenceLine
                   y={maxRef}
-                  stroke="#94a3b8"
+                  stroke="#90a8b4"
                   strokeDasharray="4 4"
                 />
               )}
-              <Line
+              <Area
                 type="monotone"
                 dataKey={dataKey}
                 stroke={color}
-                strokeWidth={2}
-                dot={{ r: 2.5, fill: color, strokeWidth: 0 }}
+                fill={fill}
+                fillOpacity={0.16}
+                strokeWidth={2.2}
+                dot={{ r: 2.6, fill: color, stroke: "#fff", strokeWidth: 1 }}
                 activeDot={{ r: 4.5 }}
                 connectNulls={false}
                 isAnimationActive={false}
               />
-            </LineChart>
+            </AreaChart>
           </ResponsiveContainer>
         </div>
       )}
@@ -214,42 +225,38 @@ export function ParameterCharts({
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
+    <div className="space-y-3.5">
+      <div className="page-toolbar">
+        <div
+          className="pill-switch"
+          role="group"
+          aria-label="Tampilan data pembacaan"
+        >
           <button
             type="button"
+            aria-pressed={tab === "charts"}
             onClick={() => setTab("charts")}
-            className={`rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
-              tab === "charts"
-                ? "bg-white text-blue-700 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
           >
             Grafik
           </button>
           <button
             type="button"
+            aria-pressed={tab === "table"}
             onClick={() => setTab("table")}
-            className={`rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer ${
-              tab === "table"
-                ? "bg-white text-blue-700 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
           >
             Tabel ({readings.length})
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#526b79]">
           {hasGap && (
-            <span className="inline-flex items-center gap-1 text-amber-700">
-              <AlertTriangle className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 text-[#6d4e24]">
+              <AlertTriangle className="h-3.5 w-3.5 text-[#d6964b]" />
               Celah waktu terlihat (tanpa interpolasi)
             </span>
           )}
           {hasFallbackTime && (
-            <span className="text-blue-700">
+            <span className="text-[#24566d]">
               Sebagian memakai waktu terima server
             </span>
           )}
@@ -257,12 +264,13 @@ export function ParameterCharts({
       </div>
 
       {tab === "charts" ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <SingleParamChart
             title="pH Air"
             unit="pH"
             dataKey="ph"
-            color="#2563eb"
+            color="#254f73"
+            fill="#5b86a1"
             data={chartData}
             minRef={monitoringRanges?.phMin}
             maxRef={monitoringRanges?.phMax}
@@ -272,7 +280,8 @@ export function ParameterCharts({
             title="TDS"
             unit="ppm"
             dataKey="tds"
-            color="#0284c7"
+            color="#3c9bbd"
+            fill="#7ac2d9"
             data={chartData}
             minRef={monitoringRanges?.tdsMin}
             maxRef={monitoringRanges?.tdsMax}
@@ -281,73 +290,74 @@ export function ParameterCharts({
             title="Suhu Air"
             unit="°C"
             dataKey="temperature"
-            color="#1e40af"
+            color="#c78a44"
+            fill="#e5ac6b"
             data={chartData}
             minRef={monitoringRanges?.tempMin}
             maxRef={monitoringRanges?.tempMax}
           />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200/75 bg-white">
+        <div className="page-panel-flush">
           {readings.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-400">
+            <div className="p-10 text-center text-sm text-[#526b79]">
               Belum ada pembacaan yang masuk.
             </div>
           ) : (
             <div
-              className="max-h-96 overflow-auto focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="aqua-table-wrap max-h-96 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3c9bbd]"
               tabIndex={0}
               role="region"
               aria-label="Tabel pembacaan sensor sesi"
             >
-              <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-                <thead className="sticky top-0 border-b border-slate-100 bg-slate-50/90 text-slate-500">
+              <table className="aqua-table min-w-[680px]">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-medium">Seq</th>
-                    <th className="px-4 py-3 font-medium">Waktu Ukur</th>
-                    <th className="px-4 py-3 font-medium">Waktu Terima</th>
-                    <th className="px-4 py-3 font-medium">pH</th>
-                    <th className="px-4 py-3 font-medium">TDS (ppm)</th>
-                    <th className="px-4 py-3 font-medium">Suhu (°C)</th>
-                    <th className="px-4 py-3 font-medium">Kualitas</th>
+                    <th scope="col">Seq</th>
+                    <th scope="col">Waktu ukur</th>
+                    <th scope="col">Waktu terima</th>
+                    <th scope="col">pH</th>
+                    <th scope="col">TDS (ppm)</th>
+                    <th scope="col">Suhu (°C)</th>
+                    <th scope="col">Kualitas</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {[...readings].reverse().map((r) => (
-                    <tr key={r._id} className="hover:bg-blue-50/30">
-                      <td className="px-4 py-2.5 font-mono text-slate-500 tabular-nums">
+                    <tr key={r._id}>
+                      <td className="font-mono text-[#526b79] tabular-nums">
                         #{r.seq}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-slate-800 tabular-nums">
+                      <td className="font-mono font-medium tabular-nums">
                         {formatWibTime(r.measuredAt)}
                         {r.timeSource === "server_fallback" && (
-                          <span className="ml-1.5 text-[10px] text-blue-600">
+                          <span className="ml-1.5 text-[10px] text-[#226381]">
                             est.
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-slate-400 tabular-nums">
+                      <td className="font-mono text-[#6b8492] tabular-nums">
                         {formatWibTime(r.receivedAt)}
                       </td>
-                      <td className="px-4 py-2.5 font-mono font-medium text-slate-900 tabular-nums">
+                      <td className="font-mono font-semibold tabular-nums">
                         {r.quality.ph === "valid" ||
                         r.quality.ph === "out_of_sensor_range"
                           ? formatNumber(r.ph, 2)
                           : "—"}
                       </td>
-                      <td className="px-4 py-2.5 font-mono font-medium text-slate-900 tabular-nums">
+                      <td className="font-mono font-semibold tabular-nums">
                         {r.quality.tds === "valid" ||
                         r.quality.tds === "out_of_sensor_range"
                           ? formatNumber(r.tdsPpm, 0)
                           : "—"}
                       </td>
-                      <td className="px-4 py-2.5 font-mono font-medium text-slate-900 tabular-nums">
+                      <td className="font-mono font-semibold tabular-nums">
                         {r.quality.temperature === "valid" ||
                         r.quality.temperature === "out_of_sensor_range"
                           ? formatNumber(r.temperatureC, 1)
                           : "—"}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td>
                         {r.quality.ph === "valid" &&
                         r.quality.tds === "valid" &&
                         r.quality.temperature === "valid" ? (
@@ -355,17 +365,17 @@ export function ParameterCharts({
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
                             {r.quality.ph !== "valid" && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                              <span className="inline-flex items-center gap-1 text-[11px] text-[#526b79]">
                                 pH <QualityBadge quality={r.quality.ph} />
                               </span>
                             )}
                             {r.quality.tds !== "valid" && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                              <span className="inline-flex items-center gap-1 text-[11px] text-[#526b79]">
                                 TDS <QualityBadge quality={r.quality.tds} />
                               </span>
                             )}
                             {r.quality.temperature !== "valid" && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                              <span className="inline-flex items-center gap-1 text-[11px] text-[#526b79]">
                                 Suhu{" "}
                                 <QualityBadge quality={r.quality.temperature} />
                               </span>

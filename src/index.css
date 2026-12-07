@@ -1,22 +1,56 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+@import "./styles/workspace.css";
+@import "./styles/dashboard.css";
+@import "./styles/login.css";
+@import "./styles/pages.css";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Nunito Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-canvas: #deedf0;
+  --color-navy: #17394c;
+  --color-slate-50: #f6fafb;
+  --color-slate-100: #eaf2f4;
+  --color-slate-200: #d5e3e8;
+  --color-slate-300: #b7cdd5;
+  --color-slate-400: #6b8492;
+  --color-slate-500: #526b79;
+  --color-slate-600: #3d5a6a;
+  --color-slate-700: #2c4c5f;
+  --color-slate-800: #214053;
+  --color-slate-900: #17394c;
+  --color-blue-50: #e2f1f4;
+  --color-blue-100: #cce6ec;
+  --color-blue-200: #a0d4df;
+  --color-blue-300: #7cc0d3;
+  --color-blue-500: #3c9bbd;
+  --color-blue-600: #284c60;
+  --color-blue-700: #214052;
+  --color-blue-800: #193444;
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--color-canvas);
+    color: var(--color-slate-900);
     -webkit-font-smoothing: antialiased;
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blue-500);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-blue-100);
+    color: var(--color-navy);
   }
 }
 
@@ -27,7 +61,7 @@
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: 0.75rem;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 10px 25px -8px rgb(15 23 42 / 0.12);
+  border-radius: 14px;
+  border: 1px solid #d5e3e8;
+  box-shadow: 0 12px 28px -10px rgb(23 57 76 / 0.2);
 }

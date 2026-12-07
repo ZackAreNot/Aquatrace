@@ -128,6 +128,16 @@ export default defineSchema({
       v.literal("error"),
     ),
     lastActuatorAt: v.optional(v.number()),
+    rawDiagnostics: v.optional(
+      v.object({
+        receivedAt: v.number(),
+        phMv: v.optional(v.number()),
+        tdsMv: v.optional(v.number()),
+        temperatureC: v.optional(v.number()),
+        computedPh: v.optional(v.number()),
+        computedTdsPpm: v.optional(v.number()),
+      }),
+    ),
     createdAt: v.number(),
   })
     .index("by_deviceCode", ["deviceCode"])

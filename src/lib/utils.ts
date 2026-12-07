@@ -6,6 +6,16 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function wibDateBounds(start: string, end: string) {
+  const startDate = Date.parse(`${start}T00:00:00.000+07:00`);
+  const endDate = Date.parse(`${end}T23:59:59.999+07:00`);
+
+  return {
+    startDate: Number.isFinite(startDate) ? startDate : undefined,
+    endDate: Number.isFinite(endDate) ? endDate : undefined,
+  };
+}
+
 const wibDateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   day: "2-digit",

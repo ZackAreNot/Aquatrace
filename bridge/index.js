@@ -80,7 +80,10 @@ const client = mqtt.connect(MQTT_URL, mqttOptions);
 
 client.on("connect", () => {
   console.log(`MQTT connected -> ${MQTT_URL}`);
-  client.subscribe(["aquatrace/+/data", "aquatrace/+/status", "aquatrace/+/ack"], { qos: 1 }, (err, granted) => {
+  client.subscribe(
+    ["aquatrace/+/data", "aquatrace/+/status", "aquatrace/+/ack", "aquatrace/+/diag"],
+    { qos: 1 },
+    (err, granted) => {
     if (err) return console.error("subscribe failed:", err.message);
     console.log("subscribed:", granted.map((g) => g.topic).join(", "));
   });
@@ -113,6 +116,7 @@ client.on("message", async (topic, buf) => {
   if (kind === "data") return post("/api/iot/data", body);
   if (kind === "status") return post("/api/iot/status", body);
   if (kind === "ack") return post("/api/iot/ack", body);
+  if (kind === "diag") return post("/api/iot/diag", body);
 });
 
 // ---- Convex -> MQTT (command polling) --------------------------------------

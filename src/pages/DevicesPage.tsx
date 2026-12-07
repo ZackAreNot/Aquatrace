@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
 import { Plus, RefreshCw, Sliders } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import meter from "@/assets/meter.webp";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +25,7 @@ import {
   extractErrorMessage,
   formatRelativeTime,
   formatWibDate,
+  formatWibTime,
 } from "@/lib/utils";
 
 export function DevicesPage() {
@@ -107,40 +109,46 @@ export function DevicesPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
-          Status koneksi, kesehatan sensor, dan catatan kalibrasi terakhir.
+    <div className="page-stack">
+      <div className="page-toolbar">
+        <p className="text-xs font-medium text-[#526b79]">
+          Status koneksi MQTT, kesehatan probe pH/TDS/suhu, dan catatan
+          kalibrasi terakhir.
         </p>
         {user?.canOperate && (
           <Button size="sm" onClick={() => setRegOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Perangkat
+            <Plus className="h-3.5 w-3.5" />
+            Tambah perangkat
           </Button>
         )}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/75 bg-white">
+      <div className="page-panel-flush">
         {devices === undefined ? (
-          <div className="h-40 animate-pulse bg-slate-50" />
+          <div className="h-44 animate-pulse bg-[#f4f8f9]" />
         ) : devices.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-400">
-            Belum ada perangkat terdaftar.
+          <div className="page-empty">
+            <img src={meter} alt="" />
+            <strong>Belum ada perangkat terdaftar</strong>
+            <p>
+              Daftarkan ESP32 fisik atau aktifkan perangkat simulasi untuk mulai
+              mengukur.
+            </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="dashed-list">
             {devices.map((d) => (
-              <div key={d._id} className="space-y-3 px-6 py-5">
+              <div key={d._id} className="space-y-3.5 px-6 py-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-slate-900">
+                      <span className="font-mono text-sm font-bold text-[#17394c]">
                         {d.deviceCode}
                       </span>
                       <OnlineBadge online={d.isOnline} />
                       <SimulationBadge isSimulated={d.isSimulated} />
                     </div>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#526b79]">
                       {d.label} · Firmware {d.firmwareVersion ?? "—"} ·{" "}
                       {formatRelativeTime(d.lastSeenAt)}
                     </p>
@@ -150,7 +158,7 @@ export function DevicesPage() {
                     {d.needsSync && user?.canOperate && (
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="secondary"
                         onClick={() => handleSync(d._id)}
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
@@ -176,8 +184,8 @@ export function DevicesPage() {
                   </div>
                 </div>
 
-                {/* Inline sensor & calibration summary — no nested cards */}
-                <div className="flex flex-wrap gap-x-8 gap-y-2 text-xs text-slate-600">
+                {/* Inline sensor & calibration pills */}
+                <div className="flex flex-wrap gap-2 text-xs">
                   {(
                     [
                       { key: "ph", label: "pH" },
@@ -187,12 +195,15 @@ export function DevicesPage() {
                   ).map((s) => {
                     const cal = d.calibrations[s.key];
                     return (
-                      <div key={s.key} className="flex items-center gap-2">
-                        <span className="font-medium text-slate-800">
+                      <div
+                        key={s.key}
+                        className="inline-flex flex-wrap items-center gap-2 rounded-full bg-[#f1f7f9] px-3 py-1.5"
+                      >
+                        <span className="font-extrabold text-[#17394c]">
                           {s.label}
                         </span>
                         <SensorHealthBadge health={d.sensorStatus[s.key]} />
-                        <span className="text-slate-400">
+                        <span className="text-[11px] text-[#526b79]">
                           {cal
                             ? `· ${formatWibDate(cal.calibratedAt)} (${cal.deviationNote})`
                             : "· Belum dikalibrasi"}
@@ -202,19 +213,66 @@ export function DevicesPage() {
                   })}
                 </div>
 
+                {d.rawDiagnostics && (
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                    <span className="font-medium text-slate-500">
+                      Diagnostik mentah · {formatWibTime(d.rawDiagnostics.receivedAt)}
+                    </span>
+                    <span>
+                      pH probe:{" "}
+                      <span className="font-medium">
+                        {d.rawDiagnostics.phMv != null
+                          ? `${Math.round(d.rawDiagnostics.phMv)} mV`
+                          : "—"}
+                      </span>
+                      {d.rawDiagnostics.computedPh != null && (
+                        <span className="text-slate-400">
+                          {" "}
+                          (pH {d.rawDiagnostics.computedPh.toFixed(2)})
+                        </span>
+                      )}
+                    </span>
+                    <span>
+                      TDS probe:{" "}
+                      <span className="font-medium">
+                        {d.rawDiagnostics.tdsMv != null
+                          ? `${Math.round(d.rawDiagnostics.tdsMv)} mV`
+                          : "—"}
+                      </span>
+                      {d.rawDiagnostics.computedTdsPpm != null && (
+                        <span className="text-slate-400">
+                          {" "}
+                          ({Math.round(d.rawDiagnostics.computedTdsPpm)} ppm)
+                        </span>
+                      )}
+                    </span>
+                    <span>
+                      Suhu:{" "}
+                      <span className="font-medium">
+                        {d.rawDiagnostics.temperatureC != null
+                          ? `${d.rawDiagnostics.temperatureC.toFixed(2)} °C`
+                          : "—"}
+                      </span>
+                    </span>
+                  </div>
+                )}
+
                 {d.activeSession && (
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
                     <SessionStatusBadge
                       status={d.activeSession.status}
                       finishAckDelayed={d.activeSession.finishAckDelayed}
                     />
-                    <span className="text-slate-600">
-                      Dipakai di {d.activeSession.locationName} (
-                      {d.activeSession.sessionCode})
+                    <span className="text-[#526b79]">
+                      Dipakai di{" "}
+                      <strong className="text-[#17394c]">
+                        {d.activeSession.locationName}
+                      </strong>{" "}
+                      ({d.activeSession.sessionCode})
                     </span>
                     <Link
                       to={`/sampling?session=${d.activeSession._id}`}
-                      className="font-medium text-blue-600 hover:underline"
+                      className="font-extrabold text-[#226381] hover:underline"
                     >
                       Buka →
                     </Link>
@@ -233,12 +291,14 @@ export function DevicesPage() {
             <DialogTitle>Daftarkan Perangkat</DialogTitle>
             <DialogDescription>
               ID perangkat digunakan pada topik MQTT{" "}
-              <code>aquatrace/&#123;deviceId&#125;/...</code>
+              <code className="font-mono text-[#17394c]">
+                aquatrace/&#123;deviceId&#125;/...
+              </code>
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleRegister} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="dev-code">ID Perangkat</Label>
+              <Label htmlFor="dev-code">ID perangkat</Label>
               <Input
                 id="dev-code"
                 value={deviceCode}
@@ -279,12 +339,12 @@ export function DevicesPage() {
                 </Select>
               </div>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#17394c]">
               <input
                 type="checkbox"
                 checked={isSimulated}
                 onChange={(e) => setIsSimulated(e.target.checked)}
-                className="h-4 w-4 accent-blue-600"
+                className="h-4 w-4 accent-[#284c60]"
               />
               Jadikan perangkat simulasi (seluruh data berlabel Simulasi)
             </label>
@@ -297,7 +357,7 @@ export function DevicesPage() {
                 Batal
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? "Menyimpan..." : "Simpan"}
+                {submitting ? "Menyimpan…" : "Simpan"}
               </Button>
             </div>
           </form>
@@ -332,7 +392,7 @@ export function DevicesPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cal-ref">Acuan / Buffer</Label>
+              <Label htmlFor="cal-ref">Acuan / buffer</Label>
               <Input
                 id="cal-ref"
                 value={calReference}
@@ -342,7 +402,7 @@ export function DevicesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cal-dev">Selisih Hasil</Label>
+              <Label htmlFor="cal-dev">Selisih hasil</Label>
               <Input
                 id="cal-dev"
                 value={calDeviation}
@@ -368,7 +428,7 @@ export function DevicesPage() {
                 Batal
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? "Menyimpan..." : "Simpan"}
+                {submitting ? "Menyimpan…" : "Simpan"}
               </Button>
             </div>
           </form>

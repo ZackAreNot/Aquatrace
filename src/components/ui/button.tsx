@@ -4,27 +4,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45 cursor-pointer",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45 cursor-pointer",
   {
     variants: {
       variant: {
-        default:
-          "bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800",
+        default: "bg-[#284c60] text-white hover:bg-[#203f51] active:bg-[#193342]",
         destructive:
-          "bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800",
+          "bg-[#c77066] text-white hover:bg-[#b55e54] active:bg-[#9e4f46]",
         outline:
-          "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900",
+          "border border-[#cfe0e6] bg-white text-[#17394c] hover:border-[#9dc7d4] hover:bg-[#eef6f8]",
         secondary:
-          "bg-blue-50 text-blue-700 hover:bg-blue-100/80",
-        ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-        link: "text-blue-600 underline-offset-4 hover:underline",
-        warning:
-          "bg-amber-600 text-white hover:bg-amber-700",
+          "bg-[#e2f1f4] text-[#1f4e65] hover:bg-[#cfe7ec]",
+        ghost: "text-[#526b79] hover:bg-[#e5f0f3] hover:text-[#17394c]",
+        link: "text-[#226381] underline-offset-4 hover:underline",
+        warning: "bg-[#d6964b] text-white hover:bg-[#c1833a]",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-lg px-3 text-xs",
-        lg: "h-10 rounded-lg px-5 text-sm",
+        default: "h-9 px-4 py-2 text-[13px]",
+        sm: "h-8 px-3.5 text-xs",
+        lg: "h-10 px-5 text-sm",
         icon: "h-8 w-8",
       },
     },
@@ -36,7 +34,8 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }

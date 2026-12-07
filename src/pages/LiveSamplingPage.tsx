@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
 import {
   AlertTriangle,
   Download,
@@ -12,6 +10,9 @@ import {
   Square,
 } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import vials from "@/assets/sample-vials.webp";
 import { Button } from "@/components/ui/button";
 import { Select, Textarea } from "@/components/ui/input";
 import {
@@ -181,7 +182,7 @@ export function LiveSamplingPage() {
         sessionId: sessionDetail.session._id,
       });
       if (!res.alreadyCompleted) {
-        toast.info("Perintah Akhiri dikirim. Menunggu konfirmasi...");
+        toast.info("Perintah Akhiri dikirim. Menunggu konfirmasi…");
       }
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -198,7 +199,9 @@ export function LiveSamplingPage() {
         sessionId: sessionDetail.session._id,
         reason: "Ditutup lokal saat perangkat tidak merespons",
       });
-      toast.warning("Sesi ditutup lokal. Sinkronkan perangkat sebelum sesi baru.");
+      toast.warning(
+        "Sesi ditutup lokal. Sinkronkan perangkat sebelum sesi baru.",
+      );
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
@@ -287,9 +290,13 @@ export function LiveSamplingPage() {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Compact single control bar */}
-      <div className="rounded-2xl border border-slate-200/75 bg-white p-5 space-y-3.5">
+    <div className="page-stack">
+      <p className="page-subtitle">
+        Kontrol sesi pengukuran langsung, pembacaan realtime, dan aksi aktuator.
+      </p>
+
+      {/* Compact single control panel */}
+      <div className="page-panel space-y-3.5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
             <Select
@@ -298,7 +305,7 @@ export function LiveSamplingPage() {
               onChange={(e) => setSelectedLocationId(e.target.value)}
               disabled={isSessionRunning || !user?.canOperate}
             >
-              <option value="">Pilih lokasi sampel...</option>
+              <option value="">Pilih lokasi sampel…</option>
               {locations?.map((loc) => (
                 <option key={loc._id} value={loc._id}>
                   {loc.name}
@@ -312,7 +319,7 @@ export function LiveSamplingPage() {
               onChange={(e) => setSelectedDeviceId(e.target.value)}
               disabled={isSessionRunning || !user?.canOperate}
             >
-              <option value="">Pilih perangkat...</option>
+              <option value="">Pilih perangkat…</option>
               {devices?.map((d) => (
                 <option key={d._id} value={d._id}>
                   {d.deviceCode} — {d.isOnline ? "Online" : "Offline"}
@@ -322,7 +329,6 @@ export function LiveSamplingPage() {
             </Select>
           </div>
 
-          {/* Primary session CTA */}
           <div className="flex flex-wrap items-center gap-2">
             {!isSessionRunning ? (
               <Button
@@ -330,7 +336,7 @@ export function LiveSamplingPage() {
                 disabled={!readiness.ready || busy !== null}
               >
                 <Play className="h-3.5 w-3.5" />
-                {busy === "start" ? "Memulai..." : "Mulai"}
+                {busy === "start" ? "Memulai…" : "Mulai"}
               </Button>
             ) : currentSession.status === "active" ? (
               <Button
@@ -339,7 +345,7 @@ export function LiveSamplingPage() {
                 disabled={busy !== null || !user?.canOperate}
               >
                 <Square className="h-3.5 w-3.5" />
-                Akhiri Sesi
+                Akhiri sesi
               </Button>
             ) : currentSession.status === "finishing" &&
               currentSession.finishAckDelayed &&
@@ -350,13 +356,13 @@ export function LiveSamplingPage() {
                 disabled={busy !== null}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Coba Lagi
+                Coba lagi
               </Button>
             ) : null}
 
             {user?.canOperate && targetActuatorDevice && (
               <Button
-                variant="outline"
+                variant="secondary"
                 onClick={handleTriggerActuator}
                 disabled={!canDrain || busy !== null}
                 title={
@@ -365,29 +371,33 @@ export function LiveSamplingPage() {
                     : "Buka saluran buang 1 siklus (AT-10)"
                 }
               >
-                <Droplet className="h-3.5 w-3.5 text-blue-600" />
-                Buang Sampel
+                <Droplet className="h-3.5 w-3.5" />
+                Buang sampel
               </Button>
             )}
           </div>
         </div>
 
-        {/* Concise readiness / device status line */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+        {/* Concise readiness & calibration line */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#d7e2e7] pt-3 text-xs text-[#526b79]">
           {selectedDevice ? (
             <div className="flex flex-wrap items-center gap-2.5">
               <OnlineBadge online={selectedDevice.isOnline} />
               <SimulationBadge isSimulated={selectedDevice.isSimulated} />
               <span>
                 Kalibrasi pH:{" "}
-                {selectedDevice.calibrations.ph
-                  ? formatWibDate(selectedDevice.calibrations.ph.calibratedAt)
-                  : "Belum"}
+                <strong className="text-[#17394c]">
+                  {selectedDevice.calibrations.ph
+                    ? formatWibDate(selectedDevice.calibrations.ph.calibratedAt)
+                    : "Belum"}
+                </strong>
               </span>
               {latestActuatorCmd && (
                 <span className="inline-flex items-center gap-1.5">
                   · Aktuator:{" "}
-                  <CommandStatusBadge status={latestActuatorCmd.deliveryStatus} />
+                  <CommandStatusBadge
+                    status={latestActuatorCmd.deliveryStatus}
+                  />
                 </span>
               )}
             </div>
@@ -396,7 +406,7 @@ export function LiveSamplingPage() {
           )}
 
           {!readiness.ready && !isSessionRunning && selectedDevice && (
-            <span className="text-amber-700">
+            <span className="font-bold text-[#6d4e24]">
               {!readiness.authorized
                 ? "Mode Peninjau (read-only)"
                 : !readiness.isOnline
@@ -413,12 +423,11 @@ export function LiveSamplingPage() {
 
       {/* Live Session View */}
       {currentSession && sessionDetail ? (
-        <div className="space-y-6">
-          {/* Clean Session Header Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="page-stack">
+          <div className="page-toolbar px-1">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-mono text-base font-semibold text-slate-900">
+                <h2 className="font-mono text-base font-bold text-[#17394c]">
                   {currentSession.sessionCode}
                 </h2>
                 <SessionStatusBadge
@@ -427,8 +436,11 @@ export function LiveSamplingPage() {
                 />
                 <SimulationBadge isSimulated={currentSession.isSimulated} />
               </div>
-              <p className="text-xs text-slate-500">
-                {currentSession.locationSnapshot.name} ·{" "}
+              <p className="text-xs text-[#526b79]">
+                <strong className="text-[#17394c]">
+                  {currentSession.locationSnapshot.name}
+                </strong>{" "}
+                ·{" "}
                 <span className="font-mono">{currentSession.deviceCode}</span> ·
                 Mulai {formatWibDateTime(currentSession.startedAt)}
               </p>
@@ -441,7 +453,7 @@ export function LiveSamplingPage() {
                 sessionDetail.device && (
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
                     onClick={async () => {
                       setBusy("sync");
                       try {
@@ -469,25 +481,25 @@ export function LiveSamplingPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="text-rose-600 hover:bg-rose-50"
+                    className="text-[#7c3c33] hover:bg-[#fae4dc]"
                     onClick={handleForceClose}
                     disabled={busy !== null}
                   >
-                    Tutup Lokal
+                    Tutup lokal
                   </Button>
                 )}
 
               {sessionDetail.readings.length > 0 && (
                 <Button size="sm" variant="outline" onClick={handleExportCsv}>
                   <Download className="h-3.5 w-3.5" />
-                  CSV
+                  Unduh CSV
                 </Button>
               )}
 
               {currentSession.status === "completed" && (
                 <Link
                   to={`/history/${currentSession._id}`}
-                  className="text-xs font-medium text-blue-600 hover:underline"
+                  className="text-xs font-extrabold text-[#226381] hover:underline"
                 >
                   Detail sesi →
                 </Link>
@@ -495,33 +507,29 @@ export function LiveSamplingPage() {
             </div>
           </div>
 
-          {/* Contextual state alerts (only when relevant) */}
           {currentSession.status === "pending" && (
-            <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-800">
-              Menunggu konfirmasi perangkat (batas 15 detik). Pembacaan sesi lama
-              tidak ditampilkan.
+            <p className="page-notice page-notice-warn">
+              Menunggu konfirmasi perangkat (batas 15 detik). Pembacaan sesi
+              lama tidak ditampilkan.
             </p>
           )}
           {currentSession.status === "disconnected" && (
-            <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            <p className="page-notice page-notice-danger">
               Koneksi perangkat terputus. Data tersimpan tetap aman; sinkronkan
               saat kembali online.
             </p>
           )}
           {currentSession.status === "failed" && (
-            <p className="rounded-xl bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            <p className="page-notice page-notice-danger">
               {currentSession.failureReason ?? "Sesi gagal dimulai."}
             </p>
           )}
           {sessionDetail.liveSummary.outOfRangeAlerts.length > 0 && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900"
-            >
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-              <span className="font-medium">Di luar rentang pemantauan:</span>
+            <div role="alert" className="page-notice page-notice-warn">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#c78a44]" />
+              <span>Di luar rentang pemantauan:</span>
               {sessionDetail.liveSummary.outOfRangeAlerts.map((a) => (
-                <span key={a.parameter} className="font-mono">
+                <span key={a.parameter} className="font-mono text-xs">
                   {formatMonitoringRangeLabel(a)} (
                   {a.parameter === "tds"
                     ? `${a.value.toFixed(0)} ppm`
@@ -534,13 +542,14 @@ export function LiveSamplingPage() {
             </div>
           )}
 
-          {/* Unified 3-metric live readout bar */}
-          <div className="grid grid-cols-1 divide-y divide-slate-100 rounded-2xl border border-slate-200/75 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {/* Unified 3-metric live readout strip */}
+          <div className="metric-strip">
             {[
               {
                 label: "pH Air",
                 unit: "pH",
                 digits: 2,
+                dot: "#254f73",
                 value:
                   latestReading &&
                   (latestReading.quality.ph === "valid" ||
@@ -555,6 +564,7 @@ export function LiveSamplingPage() {
                 label: "TDS",
                 unit: "ppm",
                 digits: 0,
+                dot: "#3c9bbd",
                 value:
                   latestReading &&
                   (latestReading.quality.tds === "valid" ||
@@ -569,6 +579,7 @@ export function LiveSamplingPage() {
                 label: "Suhu Air",
                 unit: "°C",
                 digits: 1,
+                dot: "#c78a44",
                 value:
                   latestReading &&
                   (latestReading.quality.temperature === "valid" ||
@@ -580,31 +591,35 @@ export function LiveSamplingPage() {
                 max: sessionDetail.liveSummary.temperature.max,
               },
             ].map((m) => (
-              <div key={m.label} className="p-5">
+              <div key={m.label} className="metric-cell">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-500">
+                  <span className="inline-flex items-center gap-2 text-xs font-bold text-[#526b79]">
+                    <span
+                      className="metric-dot"
+                      style={{ backgroundColor: m.dot }}
+                    />
                     {m.label}
                   </span>
                   {m.quality && currentSession.status !== "pending" ? (
                     <QualityBadge quality={m.quality} />
                   ) : (
-                    <span className="text-[11px] text-slate-400">—</span>
+                    <span className="text-[11px] text-[#78919e]">—</span>
                   )}
                 </div>
-                <p className="mt-2.5 font-mono text-3xl font-semibold text-slate-900 tabular-nums">
+                <p className="mt-2.5 font-mono text-3xl font-bold tracking-tight text-[#17394c] tabular-nums">
                   {currentSession.status === "pending"
                     ? "—"
                     : formatNumber(m.value, m.digits)}
-                  <span className="ml-1.5 text-xs font-normal text-slate-400">
+                  <span className="ml-1.5 text-xs font-medium text-[#526b79]">
                     {m.unit}
                   </span>
                 </p>
-                <p className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="font-mono">
+                <p className="mt-2 flex items-center justify-between font-mono text-[11px] text-[#526b79]">
+                  <span>
                     {formatNumber(m.min, m.digits)} –{" "}
                     {formatNumber(m.max, m.digits)}
                   </span>
-                  <span className="font-mono">
+                  <span>
                     {latestReading
                       ? formatWibTime(latestReading.measuredAt)
                       : "—"}
@@ -614,7 +629,6 @@ export function LiveSamplingPage() {
             ))}
           </div>
 
-          {/* Charts / Table tabbed panel */}
           <ParameterCharts
             readings={
               currentSession.status === "pending" ? [] : sessionDetail.readings
@@ -623,18 +637,18 @@ export function LiveSamplingPage() {
           />
 
           {/* Compact Notes & collapsible Command Log */}
-          <div className="rounded-2xl border border-slate-200/75 bg-white p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Catatan Operator
+          <div className="page-panel space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-[#17394c]">
+                Catatan operator
               </h3>
               <button
                 type="button"
                 onClick={() => setShowLogs((v) => !v)}
-                className="text-xs font-medium text-blue-600 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#226381] hover:underline cursor-pointer"
               >
                 {showLogs
-                  ? "Sembunyikan log perintah"
+                  ? "Sembunyikan log"
                   : `Log perintah (${sessionDetail.commands.length})`}
               </button>
             </div>
@@ -642,18 +656,18 @@ export function LiveSamplingPage() {
             <Textarea
               value={notesDraft}
               onChange={(e) => setNotesDraft(e.target.value)}
-              placeholder="Catat kondisi sampel, pembilasan probe, atau kestabilan pembacaan..."
+              placeholder="Catat kondisi sampel, pembilasan probe, atau kestabilan pembacaan…"
               disabled={!user?.canOperate}
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#3d5a6a]">
                 <input
                   type="checkbox"
                   checked={stabilizedDraft}
                   onChange={(e) => setStabilizedDraft(e.target.checked)}
                   disabled={!user?.canOperate}
-                  className="h-4 w-4 accent-blue-600"
+                  className="h-4 w-4 accent-[#284c60]"
                 />
                 Pembacaan dinyatakan sudah stabil
               </label>
@@ -665,30 +679,30 @@ export function LiveSamplingPage() {
                   onClick={handleSaveNotes}
                   disabled={busy === "notes"}
                 >
-                  {busy === "notes" ? "Menyimpan..." : "Simpan Catatan"}
+                  {busy === "notes" ? "Menyimpan…" : "Simpan catatan"}
                 </Button>
               )}
             </div>
 
             {showLogs && (
-              <div className="divide-y divide-slate-100 border-t border-slate-100 pt-3 text-xs">
+              <div className="dashed-list border-t border-dashed border-[#d7e2e7] pt-3 text-xs">
                 {sessionDetail.commands.length === 0 ? (
-                  <p className="py-2 text-slate-400">Belum ada perintah.</p>
+                  <p className="py-2 text-[#526b79]">Belum ada perintah.</p>
                 ) : (
                   sessionDetail.commands.map((cmd) => (
                     <div
                       key={cmd._id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-medium text-slate-800">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-semibold text-[#17394c]">
                           {cmd.action}
                         </span>
-                        <span className="font-mono text-[11px] text-slate-400">
+                        <span className="font-mono text-[11px] text-[#526b79]">
                           {formatWibTime(cmd.createdAt)}
                         </span>
                         {cmd.errorReason && (
-                          <span className="text-rose-600">
+                          <span className="text-[#7c3c33]">
                             · {cmd.errorReason}
                           </span>
                         )}
@@ -702,10 +716,14 @@ export function LiveSamplingPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-200/75 bg-white p-12 text-center text-sm text-slate-400">
-          Pilih lokasi dan perangkat online di atas lalu klik{" "}
-          <strong className="font-medium text-slate-700">Mulai</strong> untuk
-          memulai pengukuran.
+        <div className="page-panel page-empty">
+          <img src={vials} alt="" />
+          <strong>Siap memulai sesi pengukuran</strong>
+          <p>
+            Pilih lokasi dan perangkat yang online di atas, lalu tekan{" "}
+            <strong className="text-[#17394c]">Mulai</strong> untuk merekam data
+            secara langsung.
+          </p>
         </div>
       )}
     </div>
