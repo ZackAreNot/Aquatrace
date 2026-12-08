@@ -79,17 +79,67 @@ export const get = query({
       ? await ctx.db.get(device.activeSessionId)
       : null;
 
+    const latestSession =
+      activeSession ??
+      (await ctx.db
+        .query("samplingSessions")
+        .withIndex("by_device_status", (q) =>
+          q.eq("deviceId", device._id).eq("status", "completed"),
+        )
+        .order("desc")
+        .first());
+
+    const recentReadingsDesc = latestSession
+      ? await ctx.db
+          .query("readings")
+          .withIndex("by_session_measuredAt", (q) =>
+            q.eq("sessionId", latestSession._id),
+          )
+          .order("desc")
+          .take(24)
+      : [];
+
+    const recentReadings = [...recentReadingsDesc].sort((a, b) =>
+      a.measuredAt !== b.measuredAt ? a.measuredAt - b.measuredAt : a.seq - b.seq,
+    );
+
+    const latestReading =
+      recentReadings.length > 0
+        ? recentReadings[recentReadings.length - 1]
+        : null;
+
+    const latestSummary =
+      latestSession?.summary ??
+      (recentReadings.length > 0
+        ? computeSessionSummary(
+            recentReadings,
+            latestSession?.monitoringRangeSnapshot,
+          )
+        : null);
+
+    const monitoringRanges = latestSession?.monitoringRangeSnapshot ?? null;
+
     const recentCommands = await ctx.db
       .query("deviceCommands")
       .withIndex("by_device_createdAt", (q) => q.eq("deviceId", device._id))
       .order("desc")
-      .take(15);
+      .take(12);
+
+    const pendingCommandCount = recentCommands.filter(
+      (c) => c.deliveryStatus === "queued" || c.deliveryStatus === "sent",
+    ).length;
 
     return {
       ...device,
       isOnline,
       activeSession,
+      latestSession,
+      recentReadings,
+      latestReading,
+      latestSummary,
+      monitoringRanges,
       recentCommands,
+      pendingCommandCount,
     };
   },
 });
