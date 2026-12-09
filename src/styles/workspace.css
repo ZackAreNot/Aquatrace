@@ -16,12 +16,12 @@
   letter-spacing: -.035em;
 }
 .brand-symbol {
-  display: grid;
+  flex: none;
   width: 2.05rem;
   aspect-ratio: 1;
-  place-items: center;
-  border: 1.5px solid currentColor;
-  border-radius: 50% 50% 50% 24%;
+  padding: 2px;
+  border-radius: 50%;
+  background: #f4f9f8;
 }
 
 .workspace-stage {
@@ -323,7 +323,6 @@
 .rail-signature { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
 .rail-signature .brand { font-size: .98rem; }
 .rail-signature .brand-symbol { width: 1.55rem; }
-.rail-signature .brand svg { width: 14px; }
 .rail-signature button, .rail-close, .mobile-head button {
   display: grid;
   width: 36px;

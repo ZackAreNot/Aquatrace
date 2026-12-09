@@ -26,6 +26,12 @@ npm run dev
 
 `npx convex dev` akan membuat file `.env.local` secara otomatis berisi `CONVEX_DEPLOYMENT`, `VITE_CONVEX_URL`, dan `VITE_CONVEX_SITE_URL` untuk mesin lokal Anda.
 
+## Ringkasan AI sesi
+
+Atur `ARILO_API_KEY` melalui **Settings → Environment Variables** pada deployment Convex yang digunakan. AquaTrace memanggil model `glm-5.3-flash` di Arilo dari server.
+
+Di **Riwayat → Detail sesi**, kesimpulan untuk sesi selesai menampilkan rerata pH, TDS, dan suhu serta interpretasi karakter sampel, perbandingan pH untuk habitat air tawar, dan status kelayakan minum yang belum terverifikasi. Persentase dihitung dari pembacaan valid untuk tiap sensor. Operator atau Admin dapat memilih **Analisis dengan AI** setelah Arilo dikonfigurasi. GLM 5.3 Flash menyusun kesimpulan dan menjelaskan arti pH, TDS, serta suhu dari statistik agregat sesi. Arahan untuk minum dan berenang ditampilkan dengan acuan kesehatan publik. Angka dalam narasi diisi server dari pembacaan valid. Hasilnya tersimpan dan bisa dibaca Peninjau.
+
 ## Alur Branch & Deployment ke Vercel
 
 Repositori ini menggunakan dua branch utama:

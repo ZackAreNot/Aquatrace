@@ -16,11 +16,13 @@ import type * as http from "../http.js";
 import type * as lib_authHelpers from "../lib/authHelpers.js";
 import type * as lib_constants from "../lib/constants.js";
 import type * as lib_summary from "../lib/summary.js";
+import type * as lib_waterInsights from "../lib/waterInsights.js";
 import type * as locations from "../locations.js";
 import type * as readings from "../readings.js";
 import type * as sessions from "../sessions.js";
 import type * as simulator from "../simulator.js";
 import type * as users from "../users.js";
+import type * as waterAi from "../waterAi.js";
 
 import type {
   ApiFromModules,
@@ -37,11 +39,13 @@ declare const fullApi: ApiFromModules<{
   "lib/authHelpers": typeof lib_authHelpers;
   "lib/constants": typeof lib_constants;
   "lib/summary": typeof lib_summary;
+  "lib/waterInsights": typeof lib_waterInsights;
   locations: typeof locations;
   readings: typeof readings;
   sessions: typeof sessions;
   simulator: typeof simulator;
   users: typeof users;
+  waterAi: typeof waterAi;
 }>;
 
 /**

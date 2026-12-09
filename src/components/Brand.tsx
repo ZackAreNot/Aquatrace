@@ -1,9 +1,9 @@
-import { Waves } from "lucide-react";
+import aquatraceLogo from "@/assets/aquatrace-logo.svg?no-inline";
 
 export function Brand() {
   return (
     <div className="brand">
-      <span className="brand-symbol"><Waves size={19} strokeWidth={2} aria-hidden="true" /></span>
+      <img className="brand-symbol" src={aquatraceLogo} alt="" />
       <span>AquaTrace</span>
     </div>
   );

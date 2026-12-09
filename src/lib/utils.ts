@@ -110,35 +110,6 @@ export function extractErrorMessage(err: unknown): string {
   return "Terjadi kesalahan yang tidak terduga.";
 }
 
-export function formatMonitoringRangeLabel(alert: {
-  parameter: "ph" | "tds" | "temperature";
-  min?: number;
-  max?: number;
-}): string {
-  const unit =
-    alert.parameter === "tds"
-      ? " ppm"
-      : alert.parameter === "temperature"
-        ? " °C"
-        : "";
-  const label =
-    alert.parameter === "ph"
-      ? "pH"
-      : alert.parameter === "tds"
-        ? "TDS"
-        : "Suhu";
-  if (alert.min !== undefined && alert.max !== undefined) {
-    return `${label} (${alert.min}–${alert.max}${unit})`;
-  }
-  if (alert.min !== undefined) {
-    return `${label} (≥ ${alert.min}${unit})`;
-  }
-  if (alert.max !== undefined) {
-    return `${label} (≤ ${alert.max}${unit})`;
-  }
-  return label;
-}
-
 function escapeCsvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return "";
   const str = String(value);
