@@ -5,7 +5,7 @@ import {
   useSignUpWithUsernamePassword,
 } from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../../convex/_generated/api";
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, Pause, Play } from "lucide-react";
 import samplingScene from "@/assets/field-sampling.webp";
 import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,7 @@ export function LoginPage() {
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [animationPaused, setAnimationPaused] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const pending = signingIn || signingUp;
@@ -95,9 +96,12 @@ export function LoginPage() {
 
   return (
     <main className="auth-stage">
-      <div className="auth-frame">
+      <div className="auth-frame" data-art-paused={animationPaused}>
         <div className="auth-paper">
-          <img className="auth-art" src={samplingScene} width={1120} height={840} alt="Ilustrasi petugas mengambil sampel air danau dari dermaga." />
+          <div className="auth-art">
+            <img src={samplingScene} width={1120} height={840} alt="Ilustrasi petugas mengambil sampel air danau dari dermaga." />
+            <span className="auth-ripples" aria-hidden="true" />
+          </div>
         </div>
         <div className="auth-scene">
           <Brand />
@@ -105,6 +109,15 @@ export function LoginPage() {
             <span>Sampling air berbasis IoT</span>
             <span>pH · TDS · Suhu</span>
           </div>
+          <button
+            type="button"
+            className="auth-motion-toggle"
+            aria-label={animationPaused ? "Putar animasi ilustrasi" : "Jeda animasi ilustrasi"}
+            title={animationPaused ? "Putar animasi ilustrasi" : "Jeda animasi ilustrasi"}
+            onClick={() => setAnimationPaused((paused) => !paused)}
+          >
+            {animationPaused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+          </button>
         </div>
 
         <section className="auth-access" aria-labelledby="judul-login">
