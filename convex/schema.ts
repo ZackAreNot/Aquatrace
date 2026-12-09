@@ -56,6 +56,41 @@ export const outOfRangeAlertValidator = v.object({
   max: v.optional(v.number()),
 });
 
+export const insightIdValidator = v.union(
+  v.literal("ph"),
+  v.literal("tds"),
+  v.literal("temperature"),
+  v.literal("coverage"),
+);
+
+export const waterCheckValidator = v.union(
+  v.literal("sensor_coverage"),
+  v.literal("repeat_measurement"),
+  v.literal("verify_ph"),
+  v.literal("compare_tds"),
+  v.literal("record_temperature"),
+);
+
+export const waterContextValidator = v.union(
+  v.literal("ph_variation"),
+  v.literal("dissolved_solids"),
+  v.literal("temperature_oxygen"),
+  v.literal("habitat_species"),
+  v.literal("local_snapshot"),
+);
+
+export const waterAnalysisValidator = v.object({
+  pola: v.string(),
+  cakupan: v.string(),
+});
+
+export const waterAssessmentValidator = v.object({
+  kesimpulan: v.string(),
+  keasaman: v.optional(v.string()),
+  zatTerlarut: v.optional(v.string()),
+  suhu: v.optional(v.string()),
+});
+
 export const sessionStatusValidator = v.union(
   v.literal("pending"),
   v.literal("active"),
@@ -166,6 +201,16 @@ export default defineSchema({
     notes: v.optional(v.string()),
     isStabilized: v.boolean(),
     monitoringRangeSnapshot: v.optional(monitoringRangesValidator),
+    aiSummary: v.optional(
+      v.object({
+        requestedAt: v.number(),
+        highlights: v.optional(v.array(insightIdValidator)),
+        priorities: v.optional(v.array(waterCheckValidator)),
+        context: v.optional(v.array(waterContextValidator)),
+        analysis: v.optional(waterAnalysisValidator),
+        assessment: v.optional(waterAssessmentValidator),
+      }),
+    ),
     summary: v.optional(
       v.object({
         ph: paramSummaryValidator,

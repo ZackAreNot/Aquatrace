@@ -3,7 +3,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -28,15 +27,6 @@ export interface ReadingItem {
     temperature: string;
   };
   isSimulated: boolean;
-}
-
-export interface MonitoringRanges {
-  phMin?: number;
-  phMax?: number;
-  tdsMin?: number;
-  tdsMax?: number;
-  tempMin?: number;
-  tempMax?: number;
 }
 
 interface ChartPoint {
@@ -98,8 +88,6 @@ function SingleParamChart({
   color,
   fill,
   data,
-  minRef,
-  maxRef,
   domain,
 }: {
   title: string;
@@ -108,25 +96,16 @@ function SingleParamChart({
   color: string;
   fill: string;
   data: ChartPoint[];
-  minRef?: number;
-  maxRef?: number;
   domain?: [number | "auto", number | "auto"];
 }) {
   const validPoints = data.filter((d) => d[dataKey] !== null);
 
   return (
     <div className="page-panel flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-sm font-extrabold tracking-tight text-[#17394c]">
-          {title}{" "}
-          <span className="font-semibold text-[#526b79]">({unit})</span>
-        </h4>
-        {(minRef !== undefined || maxRef !== undefined) && (
-          <span className="rounded-full bg-[#eaf2f4] px-2 py-0.5 font-mono text-[10px] font-medium text-[#3d5d6e]">
-            {minRef ?? "—"}–{maxRef ?? "—"}
-          </span>
-        )}
-      </div>
+      <h4 className="text-sm font-extrabold tracking-tight text-[#17394c]">
+        {title}{" "}
+        <span className="font-semibold text-[#526b79]">({unit})</span>
+      </h4>
 
       {validPoints.length === 0 ? (
         <div className="h-44">
@@ -175,20 +154,6 @@ function SingleParamChart({
                 }}
                 labelFormatter={(label) => `${label} WIB`}
               />
-              {minRef !== undefined && (
-                <ReferenceLine
-                  y={minRef}
-                  stroke="#90a8b4"
-                  strokeDasharray="4 4"
-                />
-              )}
-              {maxRef !== undefined && (
-                <ReferenceLine
-                  y={maxRef}
-                  stroke="#90a8b4"
-                  strokeDasharray="4 4"
-                />
-              )}
               <Area
                 type="monotone"
                 dataKey={dataKey}
@@ -209,13 +174,7 @@ function SingleParamChart({
   );
 }
 
-export function ParameterCharts({
-  readings,
-  monitoringRanges,
-}: {
-  readings: ReadingItem[];
-  monitoringRanges?: MonitoringRanges;
-}) {
+export function ParameterCharts({ readings }: { readings: ReadingItem[] }) {
   const [tab, setTab] = useState<"charts" | "table">("charts");
   const chartData = useMemo(() => buildChartSeries(readings), [readings]);
   const hasGap = useMemo(() => chartData.some((p) => p.isGap), [chartData]);
@@ -272,8 +231,6 @@ export function ParameterCharts({
             color="#254f73"
             fill="#5b86a1"
             data={chartData}
-            minRef={monitoringRanges?.phMin}
-            maxRef={monitoringRanges?.phMax}
             domain={[0, 14]}
           />
           <SingleParamChart
@@ -283,8 +240,6 @@ export function ParameterCharts({
             color="#3c9bbd"
             fill="#7ac2d9"
             data={chartData}
-            minRef={monitoringRanges?.tdsMin}
-            maxRef={monitoringRanges?.tdsMax}
           />
           <SingleParamChart
             title="Suhu Air"
@@ -293,8 +248,6 @@ export function ParameterCharts({
             color="#c78a44"
             fill="#e5ac6b"
             data={chartData}
-            minRef={monitoringRanges?.tempMin}
-            maxRef={monitoringRanges?.tempMax}
           />
         </div>
       ) : (

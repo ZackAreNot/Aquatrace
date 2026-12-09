@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
-import { AlertTriangle, ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -13,11 +13,11 @@ import {
   SimulationBadge,
 } from "@/components/ui/status-badges";
 import { ParameterCharts } from "@/components/ParameterCharts";
+import { WaterInsights } from "@/components/WaterInsights";
 import {
   buildSessionCsv,
   downloadCsvFile,
   extractErrorMessage,
-  formatMonitoringRangeLabel,
   formatNumber,
   formatWibDateTime,
   formatWibTime,
@@ -65,7 +65,7 @@ export function SessionDetailPage() {
     );
   }
 
-  const { session, readings, liveSummary, commands } = detail;
+  const { session, readings, liveSummary, commands, aiEnabled } = detail;
 
   const handleExportCsv = () => {
     const csv = buildSessionCsv(
@@ -138,25 +138,15 @@ export function SessionDetailPage() {
         </Button>
       </div>
 
-      {liveSummary.outOfRangeAlerts.length > 0 && (
-        <div role="alert" className="page-notice page-notice-warn">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-[#c78a44]" />
-          <span>Di luar rentang pemantauan:</span>
-          {liveSummary.outOfRangeAlerts.map((a) => (
-            <span key={a.parameter} className="font-mono text-xs">
-              {formatMonitoringRangeLabel(a)} (akhir{" "}
-              {a.parameter === "tds"
-                ? `${a.value.toFixed(0)} ppm`
-                : a.parameter === "temperature"
-                  ? `${a.value.toFixed(1)} °C`
-                  : a.value.toFixed(2)}
-              )
-            </span>
-          ))}
-        </div>
-      )}
-
-      {!liveSummary.hasValidData ? (
+      {session.status === "completed" ? (
+        <WaterInsights
+          key={session._id}
+          session={session}
+          readings={readings}
+          canGenerate={Boolean(user?.canOperate)}
+          aiEnabled={aiEnabled}
+        />
+      ) : !liveSummary.hasValidData ? (
         <div className="page-panel p-8 text-center text-sm text-[#526b79]">
           Hasil tidak tersedia ({liveSummary.totalReadings} paket, 0 valid).
         </div>
@@ -212,10 +202,7 @@ export function SessionDetailPage() {
         </div>
       )}
 
-      <ParameterCharts
-        readings={readings}
-        monitoringRanges={session.monitoringRangeSnapshot}
-      />
+      <ParameterCharts readings={readings} />
 
       <div className="page-panel space-y-4">
         <div className="flex items-center justify-between gap-2">

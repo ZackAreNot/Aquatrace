@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
 import {
-  AlertTriangle,
   Download,
   Droplet,
   Play,
@@ -27,7 +26,6 @@ import {
   buildSessionCsv,
   downloadCsvFile,
   extractErrorMessage,
-  formatMonitoringRangeLabel,
   formatNumber,
   formatWibDate,
   formatWibDateTime,
@@ -524,24 +522,6 @@ export function LiveSamplingPage() {
               {currentSession.failureReason ?? "Sesi gagal dimulai."}
             </p>
           )}
-          {sessionDetail.liveSummary.outOfRangeAlerts.length > 0 && (
-            <div role="alert" className="page-notice page-notice-warn">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-[#c78a44]" />
-              <span>Di luar rentang pemantauan:</span>
-              {sessionDetail.liveSummary.outOfRangeAlerts.map((a) => (
-                <span key={a.parameter} className="font-mono text-xs">
-                  {formatMonitoringRangeLabel(a)} (
-                  {a.parameter === "tds"
-                    ? `${a.value.toFixed(0)} ppm`
-                    : a.parameter === "temperature"
-                      ? `${a.value.toFixed(1)} °C`
-                      : a.value.toFixed(2)}
-                  )
-                </span>
-              ))}
-            </div>
-          )}
-
           {/* Unified 3-metric live readout strip */}
           <div className="metric-strip">
             {[
@@ -633,7 +613,6 @@ export function LiveSamplingPage() {
             readings={
               currentSession.status === "pending" ? [] : sessionDetail.readings
             }
-            monitoringRanges={currentSession.monitoringRangeSnapshot}
           />
 
           {/* Compact Notes & collapsible Command Log */}

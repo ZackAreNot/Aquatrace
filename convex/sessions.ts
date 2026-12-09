@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { env, internalMutation, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { sessionStatusValidator } from "./schema";
+import { sessionStatusValidator, waterAssessmentValidator } from "./schema";
 import { requireOperator, requireUser } from "./lib/authHelpers";
 import {
   COMMAND_TIMEOUT_MS,
@@ -467,8 +467,46 @@ export const getSessionDetail = query({
       location,
       readings: sortedReadings,
       liveSummary,
+      aiEnabled: Boolean(env.ARILO_API_KEY?.trim()),
       commands: commands.sort((a, b) => b.createdAt - a.createdAt),
     };
+  },
+});
+
+export const reserveAiSummary = internalMutation({
+  args: { sessionId: v.id("samplingSessions") },
+  returns: v.union(v.number(), v.null()),
+  handler: async (ctx, { sessionId }) => {
+    await requireOperator(ctx);
+    const session = await ctx.db.get(sessionId);
+    if (session?.status !== "completed") {
+      throw new ConvexError("Sesi ini belum selesai.");
+    }
+    if (session.aiSummary?.assessment) return null;
+
+    const requestedAt = Date.now();
+    if (session.aiSummary && requestedAt - session.aiSummary.requestedAt < 60_000) {
+      throw new ConvexError("Permintaan sebelumnya masih baru. Coba lagi dalam satu menit.");
+    }
+
+    await ctx.db.patch(sessionId, { aiSummary: { ...session.aiSummary, requestedAt } });
+    return requestedAt;
+  },
+});
+
+export const storeAiSummary = internalMutation({
+  args: {
+    sessionId: v.id("samplingSessions"),
+    requestedAt: v.number(),
+    assessment: waterAssessmentValidator,
+  },
+  returns: v.null(),
+  handler: async (ctx, { sessionId, requestedAt, assessment }) => {
+    const session = await ctx.db.get(sessionId);
+    if (session?.status === "completed" && session.aiSummary?.requestedAt === requestedAt && !session.aiSummary.assessment) {
+      await ctx.db.patch(sessionId, { aiSummary: { requestedAt, assessment } });
+    }
+    return null;
   },
 });
 
