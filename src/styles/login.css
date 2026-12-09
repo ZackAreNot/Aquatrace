@@ -72,6 +72,7 @@
 .auth-scene .brand { z-index: 1; font-size: 1.4rem; }
 .auth-scene .brand-symbol { width: 2.5rem; }
 .auth-art {
+  --sampling-cycle: 6s;
   position: absolute;
   top: 49%;
   left: 2.4%;
@@ -92,13 +93,30 @@
   transform-origin: 967px 387px;
   animation: auth-far-tree-sway 12s ease-in-out infinite;
 }
-.auth-sampler {
-  transform-origin: 448px 616px;
-  animation: auth-breathe 4s ease-in-out infinite;
+.auth-sampling-arm {
+  position: absolute;
+  left: calc(100% * 475 / 1120);
+  top: 55%;
+  width: calc(100% * 184 / 1120);
+  aspect-ratio: 184 / 249;
+  pointer-events: none;
+  /* Pivots use the painted shoulder and elbow in the cropped layers. */
+  transform-origin: calc(100% * 35 / 184) calc(100% * 23 / 249);
 }
-.auth-bottle-arm {
-  transform-origin: 550px 560px;
-  animation: auth-sample-dip 6s ease-in-out infinite;
+.auth-sampling-arm img { position: absolute; height: auto; }
+.auth-sleeve { top: 0; left: 0; width: calc(100% * 105 / 184); }
+.auth-forearm {
+  top: calc(100% * 91 / 249);
+  left: calc(100% * 55 / 184);
+  width: calc(100% * 129 / 184);
+  transform-origin: calc(100% * 21 / 129) calc(100% * 9 / 158);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-sampling-arm, .auth-forearm {
+    animation: auth-shoulder-lift var(--sampling-cycle) ease-in-out infinite;
+    will-change: transform;
+  }
+  .auth-forearm { animation-name: auth-elbow-lift; }
 }
 @keyframes auth-cloud-drift {
   0%, 100% { transform: translateX(0); }
@@ -118,14 +136,13 @@
   58.33% { transform: rotate(1.3deg); }
   81.67% { transform: rotate(-2deg); }
 }
-@keyframes auth-breathe {
-  0%, 100% { transform: scaleY(1); }
-  42.5% { transform: scaleY(1.023); }
+@keyframes auth-shoulder-lift {
+  0%, 90%, 100% { transform: rotate(0); }
+  36%, 44% { transform: rotate(-4.5deg); }
 }
-@keyframes auth-sample-dip {
-  0%, 100% { transform: rotate(0); }
-  45% { transform: rotate(2.8deg); }
-  76.67% { transform: rotate(-1.7deg); }
+@keyframes auth-elbow-lift {
+  0%, 94%, 100% { transform: rotate(0); }
+  44%, 52% { transform: rotate(-11.5deg); }
 }
 .auth-ripples {
   position: absolute;
@@ -143,9 +160,9 @@
   border-radius: 50%;
   opacity: 0;
   content: "";
-  animation: auth-water-ripple 5s ease-out infinite;
+  animation: auth-water-ripple var(--sampling-cycle) ease-out infinite;
 }
-.auth-ripples::after { animation-delay: 1.1s; }
+.auth-ripples::after { animation-delay: .55s; }
 @keyframes auth-water-ripple {
   0% { scale: .24; opacity: 0; }
   18% { opacity: .72; }
@@ -167,7 +184,7 @@
   cursor: pointer;
 }
 .auth-motion-toggle:hover { background: var(--color-blue-50); }
-.auth-frame[data-art-paused="true"] .auth-art g,
+.auth-frame[data-art-paused="true"] :is(.auth-art g, .auth-sampling-arm, .auth-forearm),
 .auth-frame[data-art-paused="true"] .auth-ripples::before,
 .auth-frame[data-art-paused="true"] .auth-ripples::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
