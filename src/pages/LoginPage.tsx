@@ -6,8 +6,8 @@ import {
 } from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../../convex/_generated/api";
 import { Eye, EyeOff, LoaderCircle, Pause, Play } from "lucide-react";
-import samplingScene from "@/assets/field-sampling.webp";
 import { Brand } from "@/components/Brand";
+import { SamplingScene } from "@/components/SamplingScene";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 
@@ -98,10 +98,7 @@ export function LoginPage() {
     <main className="auth-stage">
       <div className="auth-frame" data-art-paused={animationPaused}>
         <div className="auth-paper">
-          <div className="auth-art">
-            <img src={samplingScene} width={1120} height={840} alt="Ilustrasi petugas mengambil sampel air danau dari dermaga." />
-            <span className="auth-ripples" aria-hidden="true" />
-          </div>
+          <SamplingScene />
         </div>
         <div className="auth-scene">
           <Brand />
