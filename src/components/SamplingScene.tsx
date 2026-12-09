@@ -1,5 +1,7 @@
 import { useId } from "react";
 import samplingLayers from "@/assets/sampling-layers.webp";
+import samplingSleeve from "@/assets/sampling-sleeve.webp";
+import samplingForearm from "@/assets/sampling-forearm.webp";
 
 export function SamplingScene() {
   const id = useId();
@@ -28,17 +30,11 @@ export function SamplingScene() {
             <use href={sheet} />
           </svg>
         </g>
-        <g className="auth-sampler">
-          <svg x="293" y="345" width="315" height="283" viewBox="364 844 315 283">
-            <use href={sheet} />
-          </svg>
-          <g className="auth-bottle-arm">
-            <svg x="530" y="553" width="129" height="158" viewBox="688 844 129 158">
-              <use href={sheet} />
-            </svg>
-          </g>
-        </g>
       </svg>
+      <div className="auth-sampling-arm" aria-hidden="true">
+        <img className="auth-forearm" src={samplingForearm} alt="" width="129" height="158" />
+        <img className="auth-sleeve" src={samplingSleeve} alt="" width="105" height="120" />
+      </div>
       <span className="auth-ripples" aria-hidden="true" />
     </div>
   );
