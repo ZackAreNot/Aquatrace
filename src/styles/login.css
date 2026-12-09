@@ -81,7 +81,52 @@
   mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent), linear-gradient(to bottom, transparent, black 9%, black 94%, transparent);
   mask-composite: intersect;
 }
-.auth-art img { display: block; width: 100%; height: auto; }
+.auth-art > svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.auth-art svg svg { overflow: hidden; }
+.auth-clouds { animation: auth-cloud-drift 12s ease-in-out infinite; }
+.auth-near-trees {
+  transform-origin: 192px 394px;
+  animation: auth-near-tree-sway 12s ease-in-out infinite;
+}
+.auth-far-tree {
+  transform-origin: 967px 387px;
+  animation: auth-far-tree-sway 12s ease-in-out infinite;
+}
+.auth-sampler {
+  transform-origin: 448px 616px;
+  animation: auth-breathe 4s ease-in-out infinite;
+}
+.auth-bottle-arm {
+  transform-origin: 550px 560px;
+  animation: auth-sample-dip 6s ease-in-out infinite;
+}
+@keyframes auth-cloud-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(16px); }
+}
+@keyframes auth-near-tree-sway {
+  0%, 100% { transform: rotate(0); }
+  16.67% { transform: rotate(2.4deg); }
+  37.5% { transform: rotate(-1.3deg); }
+  53.33% { transform: rotate(1.2deg); }
+  77.5% { transform: rotate(-1.9deg); }
+}
+@keyframes auth-far-tree-sway {
+  0%, 100% { transform: rotate(0); }
+  21.67% { transform: rotate(2deg); }
+  42.5% { transform: rotate(-1.8deg); }
+  58.33% { transform: rotate(1.3deg); }
+  81.67% { transform: rotate(-2deg); }
+}
+@keyframes auth-breathe {
+  0%, 100% { transform: scaleY(1); }
+  42.5% { transform: scaleY(1.023); }
+}
+@keyframes auth-sample-dip {
+  0%, 100% { transform: rotate(0); }
+  45% { transform: rotate(2.8deg); }
+  76.67% { transform: rotate(-1.7deg); }
+}
 .auth-ripples {
   position: absolute;
   top: 81.5%;
@@ -122,10 +167,11 @@
   cursor: pointer;
 }
 .auth-motion-toggle:hover { background: var(--color-blue-50); }
-.auth-frame[data-art-paused="true"] .auth-ripples { visibility: hidden; }
+.auth-frame[data-art-paused="true"] .auth-art g,
 .auth-frame[data-art-paused="true"] .auth-ripples::before,
 .auth-frame[data-art-paused="true"] .auth-ripples::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
+  .auth-art g, .auth-ripples::before, .auth-ripples::after { animation: none; }
   .auth-motion-toggle, .auth-ripples { display: none; }
 }
 .auth-caption { z-index: 1; display: grid; gap: 2px; color: #486271; font-size: .73rem; line-height: 1.3; }
