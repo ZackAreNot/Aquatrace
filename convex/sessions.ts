@@ -663,7 +663,28 @@ export const listSessions = query({
       return true;
     });
 
-    return filtered.slice(0, args.limit ?? 100);
+    const sliced = filtered.slice(0, args.limit ?? 100);
+
+    return await Promise.all(
+      sliced.map(async (session) => {
+        const rawPhotos = session.photos ?? [];
+        if (rawPhotos.length === 0) {
+          return { ...session, sessionPhotos: [] };
+        }
+        const resolved = await Promise.all(
+          rawPhotos.map(async (photo) => {
+            const url = await ctx.storage.getUrl(photo.storageId);
+            return url ? { ...photo, url } : null;
+          }),
+        );
+        return {
+          ...session,
+          sessionPhotos: resolved.filter(
+            (p): p is NonNullable<typeof p> => p !== null,
+          ),
+        };
+      }),
+    );
   },
 });
 

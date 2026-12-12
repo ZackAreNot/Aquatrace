@@ -218,6 +218,16 @@
   box-shadow: none;
 }
 .auth-field input::placeholder { color: #b1cdd8; }
+.auth-field input:-webkit-autofill,
+.auth-field input:-webkit-autofill:hover,
+.auth-field input:-webkit-autofill:focus,
+.auth-field input:autofill {
+  -webkit-box-shadow: 0 0 0 1000px #183b50 inset;
+  box-shadow: 0 0 0 1000px #183b50 inset;
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  transition: background-color 9999s ease-out 0s;
+}
 .auth-field input:focus-visible { border-color: #9dd3e4; outline: 2px solid #9dd3e4; outline-offset: 2px; }
 .auth-field input:disabled { opacity: .75; }
 .password-field { position: relative; }

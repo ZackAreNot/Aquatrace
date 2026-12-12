@@ -47,6 +47,7 @@ interface SessionPhotosSectionProps {
   longitude: number;
   photos: SessionPhotoItem[];
   canOperate: boolean;
+  embedded?: boolean;
 }
 
 function formatBytes(bytes?: number): string | null {
@@ -126,6 +127,7 @@ export function SessionPhotosSection({
   longitude,
   photos,
   canOperate,
+  embedded = false,
 }: SessionPhotosSectionProps) {
   const generateUploadUrl = useMutation(api.sessions.generatePhotoUploadUrl);
   const attachSessionPhoto = useMutation(api.sessions.attachSessionPhoto);
@@ -248,7 +250,7 @@ export function SessionPhotosSection({
 
   return (
     <section
-      className="page-panel space-y-4"
+      className={embedded ? "space-y-4" : "page-panel space-y-4"}
       aria-labelledby={`photos-heading-${sessionId}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation } from "convex/react";
 import {
   useSignInWithUsernamePassword,
@@ -62,9 +62,19 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [animationPaused, setAnimationPaused] = useState(false);
+  const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const pending = signingIn || signingUp;
+  const pending = signingIn || signingUp || completing;
+
+  useEffect(() => {
+    if (!completing) return;
+    const timer = window.setTimeout(() => {
+      setCompleting(false);
+      setError("Sesi membutuhkan waktu terlalu lama untuk aktif. Coba masuk lagi.");
+    }, 10_000);
+    return () => window.clearTimeout(timer);
+  }, [completing]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,20 +85,30 @@ export function LoginPage() {
       return;
     }
 
-    if (mode === "signIn") {
-      const result = await signIn({ username: trimmedUser, password });
-      if (result.status !== "complete") {
-        setError(mapAuthError(result.userError));
+    try {
+      if (mode === "signIn") {
+        const result = await signIn({ username: trimmedUser, password });
+        if (result.status !== "complete") {
+          setError(mapAuthError(result.userError));
+        } else {
+          setCompleting(true);
+        }
+      } else {
+        const result = await signUp({ username: trimmedUser, password });
+        if (result.status !== "complete") {
+          setError(mapAuthError(result.userError));
+        } else {
+          setCompleting(true);
+          if (displayName.trim().length >= 2) {
+            window.setTimeout(() => {
+              void updateMyName({ name: displayName.trim() }).catch(() => {});
+            }, 350);
+          }
+        }
       }
-    } else {
-      const result = await signUp({ username: trimmedUser, password });
-      if (result.status !== "complete") {
-        setError(mapAuthError(result.userError));
-      } else if (displayName.trim().length >= 2) {
-        window.setTimeout(() => {
-          void updateMyName({ name: displayName.trim() }).catch(() => {});
-        }, 350);
-      }
+    } catch {
+      setCompleting(false);
+      setError("Gagal terhubung ke server autentikasi. Periksa koneksi lalu coba lagi.");
     }
   };
 

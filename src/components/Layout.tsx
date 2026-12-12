@@ -10,7 +10,6 @@ import {
 } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "convex/react";
-import { useAuthActions } from "@convex-dev/auth/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Activity,
@@ -187,9 +186,12 @@ function RailNav({
   );
 }
 
-export function Layout() {
+export function Layout({
+  onSignOut,
+}: {
+  onSignOut: () => Promise<void> | void;
+}) {
   const user = useQuery(api.users.getCurrentUser);
-  const { signOut } = useAuthActions();
   const { pathname } = useLocation();
   const contentRef = useRef<HTMLElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -262,16 +264,18 @@ export function Layout() {
           </div>
           <div className="rail-signature">
             <Brand />
-            {user && (
-              <button
-                type="button"
-                aria-label="Keluar"
-                title="Keluar"
-                onClick={() => void signOut()}
-              >
-                <LogOut size={17} aria-hidden="true" />
-              </button>
-            )}
+            <button
+              type="button"
+              aria-label="Keluar"
+              title="Keluar"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setSimulatorOpen(false);
+                void onSignOut();
+              }}
+            >
+              <LogOut size={17} aria-hidden="true" />
+            </button>
           </div>
         </div>
       </>
