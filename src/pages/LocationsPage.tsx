@@ -91,12 +91,6 @@ interface LocationFormState {
   latitude: string;
   longitude: string;
   description: string;
-  phMin: string;
-  phMax: string;
-  tdsMin: string;
-  tdsMax: string;
-  tempMin: string;
-  tempMax: string;
 }
 
 const EMPTY_FORM: LocationFormState = {
@@ -105,20 +99,7 @@ const EMPTY_FORM: LocationFormState = {
   latitude: "-7.282356",
   longitude: "112.794925",
   description: "",
-  phMin: "6.5",
-  phMax: "8.5",
-  tdsMin: "",
-  tdsMax: "500",
-  tempMin: "",
-  tempMax: "",
 };
-
-function parseOptionalNumber(val: string): number | undefined {
-  const trimmed = val.trim();
-  if (!trimmed) return undefined;
-  const num = Number(trimmed);
-  return Number.isFinite(num) ? num : undefined;
-}
 
 export function LocationsPage() {
   const user = useQuery(api.users.getCurrentUser);
@@ -192,30 +173,6 @@ export function LocationsPage() {
       latitude: String(loc.latitude),
       longitude: String(loc.longitude),
       description: loc.description ?? "",
-      phMin:
-        loc.monitoringRanges?.phMin !== undefined
-          ? String(loc.monitoringRanges.phMin)
-          : "",
-      phMax:
-        loc.monitoringRanges?.phMax !== undefined
-          ? String(loc.monitoringRanges.phMax)
-          : "",
-      tdsMin:
-        loc.monitoringRanges?.tdsMin !== undefined
-          ? String(loc.monitoringRanges.tdsMin)
-          : "",
-      tdsMax:
-        loc.monitoringRanges?.tdsMax !== undefined
-          ? String(loc.monitoringRanges.tdsMax)
-          : "",
-      tempMin:
-        loc.monitoringRanges?.tempMin !== undefined
-          ? String(loc.monitoringRanges.tempMin)
-          : "",
-      tempMax:
-        loc.monitoringRanges?.tempMax !== undefined
-          ? String(loc.monitoringRanges.tempMax)
-          : "",
     });
     setDialogOpen(true);
   };
@@ -229,16 +186,6 @@ export function LocationsPage() {
       return;
     }
 
-    const ranges = {
-      phMin: parseOptionalNumber(form.phMin),
-      phMax: parseOptionalNumber(form.phMax),
-      tdsMin: parseOptionalNumber(form.tdsMin),
-      tdsMax: parseOptionalNumber(form.tdsMax),
-      tempMin: parseOptionalNumber(form.tempMin),
-      tempMax: parseOptionalNumber(form.tempMax),
-    };
-    const hasAnyRange = Object.values(ranges).some((v) => v !== undefined);
-
     setSaving(true);
     try {
       if (form.editingId) {
@@ -248,7 +195,6 @@ export function LocationsPage() {
           latitude: lat,
           longitude: lng,
           description: form.description || undefined,
-          monitoringRanges: hasAnyRange ? ranges : undefined,
         });
         toast.success("Lokasi diperbarui.");
       } else {
@@ -257,7 +203,6 @@ export function LocationsPage() {
           latitude: lat,
           longitude: lng,
           description: form.description || undefined,
-          monitoringRanges: hasAnyRange ? ranges : undefined,
         });
         toast.success("Lokasi baru ditambahkan.");
       }
@@ -288,8 +233,7 @@ export function LocationsPage() {
   return (
     <div className="page-stack">
       <p className="page-subtitle">
-        Titik asal pengambilan sampel air, rentang pemantauan, dan riwayat per
-        lokasi.
+        Titik asal pengambilan sampel air dan riwayat per lokasi.
       </p>
 
       <div className="page-toolbar">
@@ -750,92 +694,6 @@ export function LocationsPage() {
                 }
                 placeholder="Catatan singkat titik pengambilan air…"
               />
-            </div>
-
-            <div className="space-y-2.5 border-t border-dashed border-[#d7e2e7] pt-3.5">
-              <p className="text-xs font-extrabold text-[#17394c]">
-                Rentang pemantauan opsional (AT-09)
-              </p>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                <div>
-                  <Label htmlFor="ph-min">pH Min</Label>
-                  <Input
-                    id="ph-min"
-                    type="number"
-                    step="0.1"
-                    value={form.phMin}
-                    onChange={(e) =>
-                      setForm({ ...form, phMin: e.target.value })
-                    }
-                    className="mt-1 h-8 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="ph-max">pH Maks</Label>
-                  <Input
-                    id="ph-max"
-                    type="number"
-                    step="0.1"
-                    value={form.phMax}
-                    onChange={(e) =>
-                      setForm({ ...form, phMax: e.target.value })
-                    }
-                    className="mt-1 h-8 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="tds-min">TDS Min</Label>
-                  <Input
-                    id="tds-min"
-                    type="number"
-                    step="1"
-                    value={form.tdsMin}
-                    onChange={(e) =>
-                      setForm({ ...form, tdsMin: e.target.value })
-                    }
-                    className="mt-1 h-8 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="tds-max">TDS Maks</Label>
-                  <Input
-                    id="tds-max"
-                    type="number"
-                    step="1"
-                    value={form.tdsMax}
-                    onChange={(e) =>
-                      setForm({ ...form, tdsMax: e.target.value })
-                    }
-                    className="mt-1 h-8 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="temp-min">Suhu Min</Label>
-                  <Input
-                    id="temp-min"
-                    type="number"
-                    step="0.5"
-                    value={form.tempMin}
-                    onChange={(e) =>
-                      setForm({ ...form, tempMin: e.target.value })
-                    }
-                    className="mt-1 h-8 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="temp-max">Suhu Maks</Label>
-                  <Input
-                    id="temp-max"
-                    type="number"
-                    step="0.5"
-                    value={form.tempMax}
-                    onChange={(e) =>
-                      setForm({ ...form, tempMax: e.target.value })
-                    }
-                    className="mt-1 h-8 font-mono text-xs"
-                  />
-                </div>
-              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

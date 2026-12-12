@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "convex/react";
+import { Camera } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import vials from "@/assets/sample-vials.webp";
@@ -234,6 +235,15 @@ export function HistoryPage() {
                             {s.sessionCode}
                           </span>
                           <SimulationBadge isSimulated={s.isSimulated} />
+                          {s.photos && s.photos.length > 0 && (
+                            <span
+                              title={`${s.photos.length} foto bukti lokasi`}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#eaf2f4] px-2 py-0.5 font-mono text-[10px] font-bold text-[#2c526a]"
+                            >
+                              <Camera className="h-3 w-3" aria-hidden="true" />
+                              {s.photos.length}
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="font-mono text-xs text-[#526b79]">

@@ -12,11 +12,8 @@ export interface DeviceGaugeCardProps {
   scaleMin: number;
   scaleMax: number;
   color: string;
-  trackTint: string;
   health: "ok" | "fault" | "unknown";
   quality?: string;
-  rangeMin?: number;
-  rangeMax?: number;
   sessionMin?: number | null;
   sessionMax?: number | null;
   rawMv?: number | null;
@@ -71,11 +68,8 @@ export function DeviceGaugeCard({
   scaleMin,
   scaleMax,
   color,
-  trackTint,
   health,
   quality,
-  rangeMin,
-  rangeMax,
   sessionMin,
   sessionMax,
   rawMv,
@@ -86,14 +80,10 @@ export function DeviceGaugeCard({
   const hasValue = value !== null && Number.isFinite(value);
   const isFault = quality === "fault" || health === "fault";
   const isOutOfSensorRange = quality === "out_of_sensor_range";
-  const isOutOfMonitoringRange =
-    hasValue &&
-    ((rangeMin !== undefined && value < rangeMin) ||
-      (rangeMax !== undefined && value > rangeMax));
 
   const activeColor = isFault
     ? "#c77066"
-    : isOutOfSensorRange || isOutOfMonitoringRange
+    : isOutOfSensorRange
       ? "#d6964b"
       : color;
 
@@ -103,17 +93,7 @@ export function DeviceGaugeCard({
     ? polarToCartesian(CX, CY, RADIUS, valueAngle)
     : null;
 
-  const hasMonitoringBand = rangeMin !== undefined || rangeMax !== undefined;
-  const bandMinRatio = clampRatio(rangeMin ?? scaleMin, scaleMin, scaleMax);
-  const bandMaxRatio = clampRatio(rangeMax ?? scaleMax, scaleMin, scaleMax);
-  const bandStartAngle = START_ANGLE + bandMinRatio * TOTAL_SWEEP;
-  const bandEndAngle = START_ANGLE + bandMaxRatio * TOTAL_SWEEP;
-
   const trackPath = describeArc(CX, CY, RADIUS, START_ANGLE, END_ANGLE);
-  const bandPath =
-    hasMonitoringBand && bandEndAngle - bandStartAngle > 1
-      ? describeArc(CX, CY, RADIUS, bandStartAngle, bandEndAngle)
-      : null;
   const valuePath =
     hasValue && valueAngle - START_ANGLE > 0.5
       ? describeArc(CX, CY, RADIUS, START_ANGLE, valueAngle)
@@ -124,8 +104,8 @@ export function DeviceGaugeCard({
   if (isFault) {
     statusPillLabel = "Gangguan";
     statusPillClass = "bg-[#fae4dc] text-[#7c3c33]";
-  } else if (isOutOfSensorRange || isOutOfMonitoringRange) {
-    statusPillLabel = "Di luar rentang";
+  } else if (isOutOfSensorRange) {
+    statusPillLabel = "Di luar batas sensor";
     statusPillClass = "bg-[#f4e4c8] text-[#6d4e24]";
   } else if (hasValue) {
     statusPillLabel = "Normal";
@@ -164,15 +144,6 @@ export function DeviceGaugeCard({
             strokeWidth={12}
             strokeLinecap="round"
           />
-          {bandPath && (
-            <path
-              d={bandPath}
-              fill="none"
-              stroke={trackTint}
-              strokeWidth={12}
-              strokeLinecap="round"
-            />
-          )}
           {valuePath && (
             <path
               d={valuePath}

@@ -22,6 +22,7 @@ import {
   SimulationBadge,
 } from "@/components/ui/status-badges";
 import { ParameterCharts } from "@/components/ParameterCharts";
+import { SessionPhotosSection } from "@/components/SessionPhotosSection";
 import {
   buildSessionCsv,
   downloadCsvFile,
@@ -615,6 +616,16 @@ export function LiveSamplingPage() {
             }
           />
 
+          <SessionPhotosSection
+            sessionId={currentSession._id}
+            sessionCode={currentSession.sessionCode}
+            locationName={currentSession.locationSnapshot.name}
+            latitude={currentSession.locationSnapshot.latitude}
+            longitude={currentSession.locationSnapshot.longitude}
+            photos={sessionDetail.sessionPhotos ?? []}
+            canOperate={Boolean(user?.canOperate)}
+          />
+
           {/* Compact Notes & collapsible Command Log */}
           <div className="page-panel space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -701,7 +712,7 @@ export function LiveSamplingPage() {
           <p>
             Pilih lokasi dan perangkat yang online di atas, lalu tekan{" "}
             <strong className="text-[#17394c]">Mulai</strong> untuk merekam data
-            secara langsung.
+            secara langsung dan melampirkan foto bukti lokasi.
           </p>
         </div>
       )}

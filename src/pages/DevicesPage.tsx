@@ -144,11 +144,6 @@ export function DevicesPage() {
     resolvedLatestSession?.summary ??
     null;
 
-  const resolvedMonitoringRanges =
-    detail?.monitoringRanges ??
-    resolvedLatestSession?.monitoringRangeSnapshot ??
-    null;
-
   const resolvedRecentCommands = Array.isArray(detail?.recentCommands)
     ? detail.recentCommands
     : [];
@@ -639,11 +634,8 @@ export function DevicesPage() {
                   scaleMin={0}
                   scaleMax={14}
                   color="#254f73"
-                  trackTint="rgb(37 79 115 / 0.18)"
                   health={detail.sensorStatus?.ph ?? "unknown"}
                   quality={telemetry?.phQuality}
-                  rangeMin={resolvedMonitoringRanges?.phMin}
-                  rangeMax={resolvedMonitoringRanges?.phMax}
                   sessionMin={resolvedLatestSummary?.ph.min}
                   sessionMax={resolvedLatestSummary?.ph.max}
                   rawMv={detail.rawDiagnostics?.phMv}
@@ -661,11 +653,8 @@ export function DevicesPage() {
                   scaleMin={0}
                   scaleMax={telemetry?.tdsScaleMax ?? 1000}
                   color="#3c9bbd"
-                  trackTint="rgb(60 155 189 / 0.2)"
                   health={detail.sensorStatus?.tds ?? "unknown"}
                   quality={telemetry?.tdsQuality}
-                  rangeMin={resolvedMonitoringRanges?.tdsMin}
-                  rangeMax={resolvedMonitoringRanges?.tdsMax}
                   sessionMin={resolvedLatestSummary?.tds.min}
                   sessionMax={resolvedLatestSummary?.tds.max}
                   rawMv={detail.rawDiagnostics?.tdsMv}
@@ -683,11 +672,8 @@ export function DevicesPage() {
                   scaleMin={telemetry?.tempScaleMin ?? 0}
                   scaleMax={telemetry?.tempScaleMax ?? 50}
                   color="#c78a44"
-                  trackTint="rgb(199 138 68 / 0.2)"
                   health={detail.sensorStatus?.temperature ?? "unknown"}
                   quality={telemetry?.tempQuality}
-                  rangeMin={resolvedMonitoringRanges?.tempMin}
-                  rangeMax={resolvedMonitoringRanges?.tempMax}
                   sessionMin={resolvedLatestSummary?.temperature.min}
                   sessionMax={resolvedLatestSummary?.temperature.max}
                   calibration={detail.calibrations?.temperature}
@@ -701,7 +687,6 @@ export function DevicesPage() {
                 <div className="device-blynk-main">
                   <DeviceSuperChart
                     readings={resolvedRecentReadings}
-                    monitoringRanges={resolvedMonitoringRanges}
                     sessionLabel={
                       resolvedLatestSession
                         ? `${resolvedLatestSession.sessionCode} · ${resolvedLatestSession.locationSnapshot.name}`

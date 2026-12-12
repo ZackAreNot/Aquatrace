@@ -110,14 +110,7 @@ export const get = query({
 
     const latestSummary =
       latestSession?.summary ??
-      (recentReadings.length > 0
-        ? computeSessionSummary(
-            recentReadings,
-            latestSession?.monitoringRangeSnapshot,
-          )
-        : null);
-
-    const monitoringRanges = latestSession?.monitoringRangeSnapshot ?? null;
+      (recentReadings.length > 0 ? computeSessionSummary(recentReadings) : null);
 
     const recentCommands = await ctx.db
       .query("deviceCommands")
@@ -137,7 +130,6 @@ export const get = query({
       recentReadings,
       latestReading,
       latestSummary,
-      monitoringRanges,
       recentCommands,
       pendingCommandCount,
     };
@@ -418,10 +410,7 @@ export const processDeviceStatusInternal = internalMutation({
                 q.eq("sessionId", session._id),
               )
               .collect();
-            const summary = computeSessionSummary(
-              readings,
-              session.monitoringRangeSnapshot,
-            );
+            const summary = computeSessionSummary(readings);
             await ctx.db.patch(session._id, {
               status: "completed",
               endedAt: now,

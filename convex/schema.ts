@@ -91,6 +91,16 @@ export const waterAssessmentValidator = v.object({
   suhu: v.optional(v.string()),
 });
 
+export const sessionPhotoValidator = v.object({
+  storageId: v.id("_storage"),
+  caption: v.optional(v.string()),
+  contentType: v.optional(v.string()),
+  sizeBytes: v.optional(v.number()),
+  uploadedAt: v.number(),
+  uploadedBy: v.id("users"),
+  uploadedByName: v.string(),
+});
+
 export const sessionStatusValidator = v.union(
   v.literal("pending"),
   v.literal("active"),
@@ -199,6 +209,7 @@ export default defineSchema({
     endedAt: v.optional(v.number()),
     lastReadingAt: v.optional(v.number()),
     notes: v.optional(v.string()),
+    photos: v.optional(v.array(sessionPhotoValidator)),
     isStabilized: v.boolean(),
     monitoringRangeSnapshot: v.optional(monitoringRangesValidator),
     aiSummary: v.optional(

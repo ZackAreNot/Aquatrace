@@ -1,14 +1,11 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { monitoringRangesValidator } from "./schema";
 import { requireOperator, requireUser } from "./lib/authHelpers";
-import type { MonitoringRanges } from "./lib/summary";
 
 function validateLocationInput(args: {
   name: string;
   latitude: number;
   longitude: number;
-  monitoringRanges?: MonitoringRanges;
 }) {
   const name = args.name.trim();
   if (name.length < 2 || name.length > 100) {
@@ -38,54 +35,7 @@ function validateLocationInput(args: {
     });
   }
 
-  const r = args.monitoringRanges;
-  if (r) {
-    if (r.phMin !== undefined && r.phMax !== undefined && r.phMin > r.phMax) {
-      throw new ConvexError({
-        code: "INVALID_RANGE",
-        message: "Batas minimum pH tidak boleh lebih besar dari batas maksimum.",
-      });
-    }
-    if (
-      r.tdsMin !== undefined &&
-      r.tdsMax !== undefined &&
-      r.tdsMin > r.tdsMax
-    ) {
-      throw new ConvexError({
-        code: "INVALID_RANGE",
-        message: "Batas minimum TDS tidak boleh lebih besar dari batas maksimum.",
-      });
-    }
-    if (
-      r.tempMin !== undefined &&
-      r.tempMax !== undefined &&
-      r.tempMin > r.tempMax
-    ) {
-      throw new ConvexError({
-        code: "INVALID_RANGE",
-        message: "Batas minimum suhu tidak boleh lebih besar dari batas maksimum.",
-      });
-    }
-  }
   return name;
-}
-
-function cleanMonitoringRanges(
-  r?: MonitoringRanges,
-): MonitoringRanges | undefined {
-  if (!r) return undefined;
-  const cleaned: MonitoringRanges = {};
-  if (r.phMin !== undefined && Number.isFinite(r.phMin)) cleaned.phMin = r.phMin;
-  if (r.phMax !== undefined && Number.isFinite(r.phMax)) cleaned.phMax = r.phMax;
-  if (r.tdsMin !== undefined && Number.isFinite(r.tdsMin))
-    cleaned.tdsMin = r.tdsMin;
-  if (r.tdsMax !== undefined && Number.isFinite(r.tdsMax))
-    cleaned.tdsMax = r.tdsMax;
-  if (r.tempMin !== undefined && Number.isFinite(r.tempMin))
-    cleaned.tempMin = r.tempMin;
-  if (r.tempMax !== undefined && Number.isFinite(r.tempMax))
-    cleaned.tempMax = r.tempMax;
-  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 export const list = query({
@@ -169,16 +119,13 @@ export const create = mutation({
     latitude: v.number(),
     longitude: v.number(),
     description: v.optional(v.string()),
-    monitoringRanges: v.optional(monitoringRangesValidator),
   },
   handler: async (ctx, args) => {
     const auth = await requireOperator(ctx);
-    const monitoringRanges = cleanMonitoringRanges(args.monitoringRanges);
     const name = validateLocationInput({
       name: args.name,
       latitude: args.latitude,
       longitude: args.longitude,
-      monitoringRanges,
     });
 
     const now = Date.now();
@@ -188,7 +135,6 @@ export const create = mutation({
       longitude: Number(args.longitude.toFixed(6)),
       description: args.description?.trim() || undefined,
       archived: false,
-      monitoringRanges,
       createdBy: auth.user._id,
       createdAt: now,
       updatedAt: now,
@@ -204,7 +150,6 @@ export const update = mutation({
     latitude: v.number(),
     longitude: v.number(),
     description: v.optional(v.string()),
-    monitoringRanges: v.optional(monitoringRangesValidator),
   },
   handler: async (ctx, args) => {
     await requireOperator(ctx);
@@ -216,12 +161,10 @@ export const update = mutation({
       });
     }
 
-    const monitoringRanges = cleanMonitoringRanges(args.monitoringRanges);
     const name = validateLocationInput({
       name: args.name,
       latitude: args.latitude,
       longitude: args.longitude,
-      monitoringRanges,
     });
 
     await ctx.db.patch(args.locationId, {
@@ -229,7 +172,6 @@ export const update = mutation({
       latitude: Number(args.latitude.toFixed(6)),
       longitude: Number(args.longitude.toFixed(6)),
       description: args.description?.trim() || undefined,
-      monitoringRanges,
       updatedAt: Date.now(),
     });
     return { success: true };

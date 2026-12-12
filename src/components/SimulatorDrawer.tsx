@@ -601,7 +601,7 @@ export function SimulatorDrawer({ open, onClose }: SimulatorDrawerProps) {
                   </div>
 
                   <label className="flex cursor-pointer items-center justify-between font-semibold text-[#17394c]">
-                    <span>Nilai di luar rentang (AT-09)</span>
+                    <span>Simulasikan pH basa tinggi (~9,3)</span>
                     <input
                       type="checkbox"
                       checked={outOfRangeMode}
