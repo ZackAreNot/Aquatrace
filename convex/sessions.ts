@@ -148,7 +148,6 @@ export const startSession = mutation({
       finishAckDelayed: false,
       startedAt: now,
       isStabilized: false,
-      monitoringRangeSnapshot: location.monitoringRanges,
     });
 
     // Reserve device atomically
@@ -312,10 +311,7 @@ export const forceCloseSession = mutation({
       .query("readings")
       .withIndex("by_session_measuredAt", (q) => q.eq("sessionId", session._id))
       .collect();
-    const summary = computeSessionSummary(
-      readings,
-      session.monitoringRangeSnapshot,
-    );
+    const summary = computeSessionSummary(readings);
 
     const nextNotes = reason?.trim()
       ? [session.notes, `[Ditutup paksa: ${reason.trim()}]`]
@@ -366,6 +362,120 @@ export const updateSessionNotes = mutation({
       notes: notes.trim() || undefined,
       isStabilized,
     });
+    return { success: true };
+  },
+});
+
+const MAX_SESSION_PHOTOS = 6;
+const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024;
+
+export const generatePhotoUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireOperator(ctx);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const attachSessionPhoto = mutation({
+  args: {
+    sessionId: v.id("samplingSessions"),
+    storageId: v.id("_storage"),
+    caption: v.optional(v.string()),
+  },
+  handler: async (ctx, { sessionId, storageId, caption }) => {
+    const auth = await requireOperator(ctx);
+    const session = await ctx.db.get(sessionId);
+    if (!session) {
+      await ctx.storage.delete(storageId);
+      throw new ConvexError({
+        code: "SESSION_NOT_FOUND",
+        message: "Sesi tidak ditemukan.",
+      });
+    }
+
+    const existingPhotos = session.photos ?? [];
+    if (existingPhotos.length >= MAX_SESSION_PHOTOS) {
+      await ctx.storage.delete(storageId);
+      throw new ConvexError({
+        code: "PHOTO_LIMIT_REACHED",
+        message: `Maksimal ${MAX_SESSION_PHOTOS} foto bukti per sesi.`,
+      });
+    }
+
+    const metadata = await ctx.db.system.get(storageId);
+    if (!metadata) {
+      throw new ConvexError({
+        code: "PHOTO_NOT_FOUND",
+        message: "File foto tidak ditemukan di penyimpanan.",
+      });
+    }
+
+    const contentType = metadata.contentType ?? "";
+    if (!contentType.startsWith("image/")) {
+      await ctx.storage.delete(storageId);
+      throw new ConvexError({
+        code: "INVALID_FILE_TYPE",
+        message: "Hanya file gambar (JPG, PNG, WebP) yang diperbolehkan.",
+      });
+    }
+
+    if (metadata.size > MAX_PHOTO_SIZE_BYTES) {
+      await ctx.storage.delete(storageId);
+      throw new ConvexError({
+        code: "FILE_TOO_LARGE",
+        message: "Ukuran foto melebihi batas maksimal 10 MB.",
+      });
+    }
+
+    const trimmedCaption = caption?.trim().slice(0, 160) || undefined;
+    const photoEntry = {
+      storageId,
+      caption: trimmedCaption,
+      contentType,
+      sizeBytes: metadata.size,
+      uploadedAt: Date.now(),
+      uploadedBy: auth.user._id,
+      uploadedByName: auth.displayName,
+    };
+
+    await ctx.db.patch(session._id, {
+      photos: [...existingPhotos, photoEntry],
+    });
+
+    const url = await ctx.storage.getUrl(storageId);
+    return { ...photoEntry, url };
+  },
+});
+
+export const removeSessionPhoto = mutation({
+  args: {
+    sessionId: v.id("samplingSessions"),
+    storageId: v.id("_storage"),
+  },
+  handler: async (ctx, { sessionId, storageId }) => {
+    await requireOperator(ctx);
+    const session = await ctx.db.get(sessionId);
+    if (!session) {
+      throw new ConvexError({
+        code: "SESSION_NOT_FOUND",
+        message: "Sesi tidak ditemukan.",
+      });
+    }
+
+    const existingPhotos = session.photos ?? [];
+    const targetExists = existingPhotos.some((p) => p.storageId === storageId);
+    if (!targetExists) {
+      throw new ConvexError({
+        code: "PHOTO_NOT_FOUND",
+        message: "Foto tidak ditemukan pada sesi ini.",
+      });
+    }
+
+    await ctx.db.patch(session._id, {
+      photos: existingPhotos.filter((p) => p.storageId !== storageId),
+    });
+    await ctx.storage.delete(storageId);
     return { success: true };
   },
 });
@@ -451,8 +561,17 @@ export const getSessionDetail = query({
     );
 
     const liveSummary =
-      session.summary ??
-      computeSessionSummary(sortedReadings, session.monitoringRangeSnapshot);
+      session.summary ?? computeSessionSummary(sortedReadings);
+
+    const resolvedPhotos = await Promise.all(
+      (session.photos ?? []).map(async (photo) => {
+        const url = await ctx.storage.getUrl(photo.storageId);
+        return url ? { ...photo, url } : null;
+      }),
+    );
+    const sessionPhotos = resolvedPhotos.filter(
+      (p): p is NonNullable<typeof p> => p !== null,
+    );
 
     const now = Date.now();
     const deviceOnline = device
@@ -467,6 +586,7 @@ export const getSessionDetail = query({
       location,
       readings: sortedReadings,
       liveSummary,
+      sessionPhotos,
       aiEnabled: Boolean(env.ARILO_API_KEY?.trim()),
       commands: commands.sort((a, b) => b.createdAt - a.createdAt),
     };
@@ -586,7 +706,6 @@ export const getComparisonData = query({
           locationId: location._id,
           locationName: location.name,
           archived: location.archived,
-          monitoringRanges: location.monitoringRanges ?? null,
           sessionCount: filtered.length,
           sessions: filtered.map((s) => ({
             _id: s._id,

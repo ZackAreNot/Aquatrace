@@ -80,42 +80,18 @@ export const ensureDemoSeed = mutation({
           latitude: -7.282356,
           longitude: 112.794925,
           description: "Titik pemantauan utama permukaan air danau area kampus.",
-          monitoringRanges: {
-            phMin: 6.5,
-            phMax: 8.5,
-            tdsMin: 50,
-            tdsMax: 500,
-            tempMin: 22,
-            tempMax: 32,
-          },
         },
         {
           name: "Kolam Riset Biologi",
           latitude: -7.28412,
           longitude: 112.79641,
           description: "Kolam budidaya dan pengamatan kualitas air tawar.",
-          monitoringRanges: {
-            phMin: 6.8,
-            phMax: 8.2,
-            tdsMin: 100,
-            tdsMax: 450,
-            tempMin: 24,
-            tempMax: 30,
-          },
         },
         {
           name: "Saluran Drainase Timur",
           latitude: -7.28089,
           longitude: 112.79812,
           description: "Saluran aliran buangan air hujan sisi timur gedung lab.",
-          monitoringRanges: {
-            phMin: 6.0,
-            phMax: 9.0,
-            tdsMin: 0,
-            tdsMax: 750,
-            tempMin: 20,
-            tempMax: 35,
-          },
         },
       ];
 
@@ -448,10 +424,7 @@ export const simulateLocalStopButton = mutation({
       .query("readings")
       .withIndex("by_session_measuredAt", (q) => q.eq("sessionId", session._id))
       .collect();
-    const summary = computeSessionSummary(
-      readings,
-      session.monitoringRangeSnapshot,
-    );
+    const summary = computeSessionSummary(readings);
 
     const stopNote = "[Dihentikan melalui tombol fisik STOP perangkat]";
     await ctx.db.patch(session._id, {

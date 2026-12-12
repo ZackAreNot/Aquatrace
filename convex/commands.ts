@@ -289,10 +289,7 @@ export const processCommandAckInternal = internalMutation({
               q.eq("sessionId", session._id),
             )
             .collect();
-          const summary = computeSessionSummary(
-            readings,
-            session.monitoringRangeSnapshot,
-          );
+          const summary = computeSessionSummary(readings);
           await ctx.db.patch(session._id, {
             status: "completed",
             endedAt: now,
@@ -342,10 +339,7 @@ export const processCommandAckInternal = internalMutation({
                   q.eq("sessionId", session._id),
                 )
                 .collect();
-              const summary = computeSessionSummary(
-                readings,
-                session.monitoringRangeSnapshot,
-              );
+              const summary = computeSessionSummary(readings);
               await ctx.db.patch(session._id, {
                 status: "completed",
                 endedAt: now,

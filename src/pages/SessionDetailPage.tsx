@@ -13,6 +13,7 @@ import {
   SimulationBadge,
 } from "@/components/ui/status-badges";
 import { ParameterCharts } from "@/components/ParameterCharts";
+import { SessionPhotosSection } from "@/components/SessionPhotosSection";
 import { WaterInsights } from "@/components/WaterInsights";
 import {
   buildSessionCsv,
@@ -65,7 +66,8 @@ export function SessionDetailPage() {
     );
   }
 
-  const { session, readings, liveSummary, commands, aiEnabled } = detail;
+  const { session, readings, liveSummary, commands, aiEnabled, sessionPhotos } =
+    detail;
 
   const handleExportCsv = () => {
     const csv = buildSessionCsv(
@@ -203,6 +205,16 @@ export function SessionDetailPage() {
       )}
 
       <ParameterCharts readings={readings} />
+
+      <SessionPhotosSection
+        sessionId={session._id}
+        sessionCode={session.sessionCode}
+        locationName={session.locationSnapshot.name}
+        latitude={session.locationSnapshot.latitude}
+        longitude={session.locationSnapshot.longitude}
+        photos={sessionPhotos ?? []}
+        canOperate={Boolean(user?.canOperate)}
+      />
 
       <div className="page-panel space-y-4">
         <div className="flex items-center justify-between gap-2">

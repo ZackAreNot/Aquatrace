@@ -3,7 +3,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -26,15 +25,6 @@ export interface SuperChartReading {
     tds: string;
     temperature: string;
   };
-}
-
-export interface SuperChartMonitoringRanges {
-  phMin?: number;
-  phMax?: number;
-  tdsMin?: number;
-  tdsMax?: number;
-  tempMin?: number;
-  tempMax?: number;
 }
 
 const PARAM_CONFIG: Record<
@@ -84,13 +74,11 @@ const tooltipStyle = {
 
 export function DeviceSuperChart({
   readings,
-  monitoringRanges,
   sessionLabel,
   isLive,
   isSimulated,
 }: {
   readings?: SuperChartReading[] | null;
-  monitoringRanges?: SuperChartMonitoringRanges | null;
   sessionLabel: string | null;
   isLive: boolean;
   isSimulated: boolean;
@@ -137,19 +125,6 @@ export function DeviceSuperChart({
       stats: { last, min, max, total: safeReadings.length, validCount },
     };
   }, [safeReadings, param]);
-
-  const minRef =
-    param === "ph"
-      ? monitoringRanges?.phMin
-      : param === "tds"
-        ? monitoringRanges?.tdsMin
-        : monitoringRanges?.tempMin;
-  const maxRef =
-    param === "ph"
-      ? monitoringRanges?.phMax
-      : param === "tds"
-        ? monitoringRanges?.tdsMax
-        : monitoringRanges?.tempMax;
 
   return (
     <section
@@ -285,20 +260,6 @@ export function DeviceSuperChart({
                   }}
                   labelFormatter={(label) => `${label} WIB`}
                 />
-                {minRef !== undefined && (
-                  <ReferenceLine
-                    y={minRef}
-                    stroke="#90a8b4"
-                    strokeDasharray="4 4"
-                  />
-                )}
-                {maxRef !== undefined && (
-                  <ReferenceLine
-                    y={maxRef}
-                    stroke="#90a8b4"
-                    strokeDasharray="4 4"
-                  />
-                )}
                 <Area
                   type="monotone"
                   dataKey="value"

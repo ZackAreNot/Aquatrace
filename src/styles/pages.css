@@ -562,3 +562,29 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Sampling proof photo upload & gallery */
+.photo-dropzone {
+  padding: 14px;
+  border: 1.5px dashed #bfd3db;
+  border-radius: 16px;
+  background: #f5fafb;
+  transition: background-color 140ms, border-color 140ms;
+}
+
+.photo-dropzone.is-dragging {
+  border-color: #3c9bbd;
+  background: #e4f3f7;
+}
+
+.photo-proof-card {
+  overflow: hidden;
+  border: 1px solid #dde9ed;
+  border-radius: 16px;
+  background: #fff;
+  transition: border-color 140ms;
+}
+
+.photo-proof-card:hover {
+  border-color: #a9ccd8;
+}
